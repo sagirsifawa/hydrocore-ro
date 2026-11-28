@@ -1,0 +1,32 @@
+# Local Python Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Streamlit Secrets & Local Environment Variables
+.streamlit/secrets.toml
+.env
+.env.*
+
+# IDE, OS & Temporary Artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+dist/
+build/
+*.egg-info/
+
+# Generated AI Context Snapshot
+HydroCore_Context.txt
