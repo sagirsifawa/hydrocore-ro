@@ -125,6 +125,7 @@ class OperatingSetpoints:
     permeate_pressure_bar: float = 0.5
     fouling_factor: float = 0.85
     sub_nodes_per_element: int = 4
+    salt_passage_factor: float = 1.0
 
     def validate(self) -> None:
         if self.feed_pressure_bar < 0.0 or self.permeate_pressure_bar < 0.0:
@@ -135,6 +136,8 @@ class OperatingSetpoints:
             raise ValueError("fouling_factor must be within (0, 1.0].")
         if self.sub_nodes_per_element < 1:
             raise ValueError("sub_nodes_per_element must be >= 1.")
+        if not (0.1 <= self.salt_passage_factor <= 20.0):
+            raise ValueError("salt_passage_factor must be within [0.1, 20.0].")
 
 
 @dataclass(frozen=True)

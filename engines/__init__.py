@@ -28,6 +28,37 @@ from engines.thermodynamics import (
     compute_water_density,
     speciate_feed_water,
 )
+from engines.calibration import (
+    AutoCalibrationResult,
+    DiagnosticReport,
+    PlantMeasurementRecord,
+    auto_calibrate_plant,
+    run_membrane_diagnostics,
+)
+from engines.economics import (
+    ChemicalDosingConfig,
+    EconomicSummary,
+    UtilityTariffConfig,
+    evaluate_economics,
+)
+from engines.optimization import (
+    OptimizationConstraints,
+    OptimizationResult,
+    SkidComparisonEntry,
+    compare_skid_configurations,
+    optimize_operating_point,
+)
+from engines.sweeps import (
+    RecoveryFrontierResult,
+    extract_axial_profile,
+    serialize_economic_summary,
+    serialize_optimization_summary,
+    serialize_simulation_summary,
+    sweep_feed_flow,
+    sweep_feed_pressure,
+    sweep_recovery_frontier,
+    sweep_temperature,
+)
 
 __all__ = [
     "FeedWaterChemistry",
@@ -52,4 +83,27 @@ __all__ = [
     "compute_osmotic_pressure_bar",
     "compute_lsi",
     "simulate_ro_skid",
+    "UtilityTariffConfig",
+    "ChemicalDosingConfig",
+    "EconomicSummary",
+    "evaluate_economics",
+    "OptimizationConstraints",
+    "OptimizationResult",
+    "SkidComparisonEntry",
+    "optimize_operating_point",
+    "compare_skid_configurations",
+    "PlantMeasurementRecord",
+    "AutoCalibrationResult",
+    "DiagnosticReport",
+    "auto_calibrate_plant",
+    "run_membrane_diagnostics",
+    "RecoveryFrontierResult",
+    "sweep_feed_pressure",
+    "sweep_temperature",
+    "sweep_feed_flow",
+    "sweep_recovery_frontier",
+    "extract_axial_profile",
+    "serialize_simulation_summary",
+    "serialize_economic_summary",
+    "serialize_optimization_summary",
 ]

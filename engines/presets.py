@@ -75,7 +75,7 @@ SKID_LIBRARY: Dict[str, SkidConfiguration] = {
         pump_min_pressure_bar=14.0,
         pump_max_pressure_bar=20.5,
         min_concentrate_per_vessel_m3_hr=1.4,
-        max_beta_limit=1.25,
+        max_beta_limit=1.30,
     ),
     "Standard Industrial 2:1 Array (2 PV x 4 El | BW30-400)": SkidConfiguration(
         skid_name="Industrial Brackish Skid (2 PV x 4 Series 8040)",

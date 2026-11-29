@@ -126,7 +126,7 @@ def simulate_ro_skid(
     # 3. Temperature correction for A and B
     tcf_w, tcf_s = compute_temperature_correction_factors(t_c, c_f)
     a_actual_lmh_bar = skid.membrane.a25_lmh_bar * tcf_w
-    b_actual_lmh = skid.membrane.b25_lmh * tcf_s
+    b_actual_lmh = skid.membrane.b25_lmh * tcf_s * setpoints.salt_passage_factor
     a_actual_si = a_actual_lmh_bar * LMH_TO_M_S * PA_TO_BAR  # [m / (s * Pa)]
     b_actual_si = b_actual_lmh * LMH_TO_M_S  # [m / s]
 
