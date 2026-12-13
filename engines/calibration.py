@@ -241,6 +241,15 @@ def auto_calibrate_plant(
         warnings=warnings,
     )
 
+def _log_mean_concentration(c_feed: float, c_conc: float) -> float:
+    """ASTM D4516 log-mean feed-brine salinity with L'Hopital limit guard."""
+    c_f = max(0.0, float(c_feed))
+    c_c = max(0.0, float(c_conc))
+    if c_f <= 1e-6 or c_c <= 1e-6:
+        return 0.5 * (c_f + c_c)
+    if abs(c_c - c_f) <= 1e-6 * c_f:
+        return 0.5 * (c_f + c_c)
+    return (c_c - c_f) / math.log(c_c / c_f)
 
 def run_membrane_diagnostics(
     current_result: SimulationResult,
@@ -271,12 +280,13 @@ def run_membrane_diagnostics(
     prod_loss_pct = max(0.0, ((npf_base - npf_curr) / npf_base) * 100.0)
 
     # Normalized Salt Passage shift
-    c_fb_curr = 0.5 * (
-        current_result.feed_stream.tds_mg_L + current_result.concentrate_stream.tds_mg_L
+    c_fb_curr = _log_mean_concentration(
+        current_result.feed_stream.tds_mg_L,
+        current_result.concentrate_stream.tds_mg_L,
     )
-    c_fb_base = 0.5 * (
-        clean_baseline_result.feed_stream.tds_mg_L
-        + clean_baseline_result.concentrate_stream.tds_mg_L
+    c_fb_base = _log_mean_concentration(
+        clean_baseline_result.feed_stream.tds_mg_L,
+        clean_baseline_result.concentrate_stream.tds_mg_L,
     )
     sp_curr = current_result.permeate_stream.tds_mg_L / max(c_fb_curr, 1.0)
     sp_base = clean_baseline_result.permeate_stream.tds_mg_L / max(c_fb_base, 1.0)

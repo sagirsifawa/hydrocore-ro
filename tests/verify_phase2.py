@@ -181,6 +181,30 @@ class TestPhase2OptimizationAndIntelligence(unittest.TestCase):
         self.assertLess(abs(diag_healthy.normalized_salt_passage_shift_pct), 10.0)
         self.assertLess(abs(diag_healthy.normalized_dp_rise_pct), 5.0)
 
+        # Yield-matched fouled baseline (FF=0.54, SPF=1.00): near-zero salt shift & Acid CIP
+        from scipy.optimize import brentq
+        sp_sagir = SAGIR_BASELINE_SETPOINTS
+        res_sagir = simulate_ro_skid(water, skid, sp_sagir)
+        p_clean = float(
+            brentq(
+                lambda p: simulate_ro_skid(
+                    water,
+                    skid,
+                    OperatingSetpoints(float(p), sp_sagir.feed_flow_m3_hr, sp_sagir.permeate_pressure_bar, 1.0, salt_passage_factor=1.0),
+                ).permeate_stream.flow_m3_hr
+                - res_sagir.permeate_stream.flow_m3_hr,
+                1.0,
+                25.0,
+                xtol=1e-4,
+            )
+        )
+        sp_clean_ym = OperatingSetpoints(p_clean, sp_sagir.feed_flow_m3_hr, sp_sagir.permeate_pressure_bar, 1.0, salt_passage_factor=1.0)
+        res_clean_ym = simulate_ro_skid(water, skid, sp_clean_ym)
+        diag_sagir = run_membrane_diagnostics(res_sagir, res_clean_ym, sp_sagir, sp_clean_ym)
+        self.assertEqual(diag_sagir.health_status, "CIP Recommended", diag_sagir.summary)
+        self.assertLess(abs(diag_sagir.normalized_salt_passage_shift_pct), 3.0)
+        self.assertTrue(any("Acid CIP" in a for a in diag_sagir.recommended_actions))
+
     def test_05_economics_three_utilities_vfd_and_antiscalant(self) -> None:
         """Verify Prepaid, Flat-Fee, Diesel models, VFD throttling savings, and Antiscalant cost."""
         water = WATER_PRESETS["Sagir Enterprises (Sifawa, Sokoto) Borehole Baseline"]
