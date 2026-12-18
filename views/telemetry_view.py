@@ -148,6 +148,8 @@ def render_telemetry_view(
                     {
                         "Timestamp": r.timestamp,
                         "P_feed (bar)": r.feed_pressure_bar,
+                        "P_conc (bar)": round(r.concentrate_pressure_bar, 2) if r.concentrate_pressure_bar is not None else None,
+                        "Obs/Derived dP (bar)": round(r.observed_dp_bar, 3) if r.observed_dp_bar is not None else None,
                         "Q_feed (m3/hr)": r.feed_flow_m3_hr,
                         "Q_perm (m3/hr)": r.permeate_flow_m3_hr,
                         "Feed TDS (mg/L)": r.feed_tds_mg_L,
@@ -173,6 +175,7 @@ def render_telemetry_view(
                         "cfg_ph": chosen.ph,
                         "cfg_ca": chosen.calcium_hardness_mg_L_caco3,
                         "cfg_alk": chosen.alkalinity_mg_L_caco3,
+                        "diag_obs_dp_override": round(float(chosen.observed_dp_bar), 3) if chosen.observed_dp_bar is not None else 0.0,
                     },
                     selected_mode,
                 )
@@ -183,6 +186,12 @@ def render_telemetry_view(
         url_in = st.text_input("HTTP/HTTPS JSON Endpoint URL", value="https://example.com/api/ro-telemetry", key="tel_rest_url")
         timeout_in = st.number_input("Request Timeout (seconds)", min_value=1.0, max_value=20.0, value=5.0, step=0.5, key="tel_rest_to")
 
+        with st.expander("Optional Authentication & Custom HTTP Headers"):
+            a1, a2, a3 = st.columns(3)
+            bearer_tok = a1.text_input("Bearer Token (optional)", value="", type="password", key="tel_rest_bearer")
+            hdr_name = a2.text_input("Custom Header Name (optional)", value="", key="tel_rest_hdr_name")
+            hdr_val = a3.text_input("Custom Header Value", value="", type="password", key="tel_rest_hdr_val")
+
         with st.expander("JSON Field / Dot-Path Mapping"):
             fmap: Dict[str, str] = {}
             r_cols = st.columns(2)
@@ -190,8 +199,15 @@ def render_telemetry_view(
                 fmap[k] = r_cols[i % 2].text_input(f"JSON path for {k}", value=d_path, key=f"rest_map_{k}")
 
         if st.button("Poll IIoT Endpoint & Sync Telemetry", type="primary", key="tel_rest_btn"):
+            extra_hdrs = {hdr_name.strip(): hdr_val} if hdr_name.strip() and hdr_val else None
             with st.spinner("Polling remote IIoT REST endpoint..."):
-                res = fetch_rest_telemetry(url_in, fmap, timeout_in)
+                res = fetch_rest_telemetry(
+                    url_in,
+                    fmap,
+                    timeout_in,
+                    bearer_token=bearer_tok or None,
+                    extra_headers=extra_hdrs,
+                )
             st.session_state["last_rest_res"] = res
             if res.success and res.mapped_values:
                 key_map = {
@@ -202,6 +218,7 @@ def render_telemetry_view(
                     "ph": "cfg_ph",
                     "calcium_hardness_mg_L_caco3": "cfg_ca",
                     "alkalinity_mg_L_caco3": "cfg_alk",
+                    "observed_dp_bar": "diag_obs_dp_override",
                 }
                 updates = {key_map[k]: v for k, v in res.mapped_values.items() if k in key_map}
                 if updates:
@@ -211,6 +228,8 @@ def render_telemetry_view(
             rr = st.session_state["last_rest_res"]
             if rr.success:
                 st.success(f"Fetched at {rr.fetched_at_iso}: {rr.mapped_values}")
+                if rr.error_message:
+                    st.info(rr.error_message)
             else:
                 st.error(rr.error_message)
             if rr.raw_payload_preview:

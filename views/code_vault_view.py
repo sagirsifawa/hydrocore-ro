@@ -15,15 +15,22 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 INSPECTABLE_MODULES: Dict[str, str] = {
     "engines/models.py — Engineering Data Contracts": "engines/models.py",
-    "engines/thermodynamics.py — Fluid Properties, TCF, Van 't Hoff & LSI": "engines/thermodynamics.py",
-    "engines/fluid_mechanics.py — Coupled Finite-Volume RO Transport Solver": "engines/fluid_mechanics.py",
-    "engines/optimization.py — Constrained Multi-Variable Optimizer": "engines/optimization.py",
-    "engines/calibration.py — Auto-Calibration & ASTM D4516 Diagnostics": "engines/calibration.py",
-    "engines/economics.py — Utility Tariffs, VFD & Antiscalant Economics": "engines/economics.py",
+    "engines/thermodynamics.py — Fluid Properties, Equilibrium pH, Ion Pairing & Scaling": "engines/thermodynamics.py",
+    "engines/fluid_mechanics.py — Multi-Stage, Hybrid & Recycle RO Transport Solver": "engines/fluid_mechanics.py",
+    "engines/optimization.py — Constrained Multi-Variable & Booster Optimizer": "engines/optimization.py",
+    "engines/calibration.py — Auto-Calibration (95% CI) & ASTM D4516 Diagnostics": "engines/calibration.py",
+    "engines/economics.py — Utility Tariffs, VFD, SEC Splits & LCOW": "engines/economics.py",
     "engines/sweeps.py — Parametric Sweeps & Export Serialization": "engines/sweeps.py",
-    "engines/presets.py — Commercial Membranes & Water Presets": "engines/presets.py",
-    "adapters/telemetry.py — Cloud-Safe 4-Mode Telemetry Ingestion": "adapters/telemetry.py",
+    "engines/presets.py — Commercial Membranes, Multi-Stage Skids & Water Presets": "engines/presets.py",
+    "adapters/telemetry.py — Hardened 4-Mode Telemetry Ingestion": "adapters/telemetry.py",
     "views/design_tokens.py — Centralized Design Token Registry": "views/design_tokens.py",
+    "views/pfd_schematic.py — Dual-Viewport Multi-Stage & Recycle Vector PFD": "views/pfd_schematic.py",
+    "views/dashboard_view.py — Executive Dispatch & Conservation Matrix": "views/dashboard_view.py",
+    "views/optimization_view.py — Optimization & Candidate Skid Console": "views/optimization_view.py",
+    "views/analytics_view.py — Process Sensitivity & Stage Breakdown Suite": "views/analytics_view.py",
+    "views/diagnostics_view.py — Multi-Mineral Scaling, Auto-Calibration & CIP": "views/diagnostics_view.py",
+    "views/telemetry_view.py — Telemetry & Historian Ingestion Hub": "views/telemetry_view.py",
+    "views/code_vault_view.py — Equations & Code Inspector Vault": "views/code_vault_view.py",
     "main_app.py — Application Orchestrator": "main_app.py",
 }
 
@@ -40,33 +47,35 @@ def render_code_vault_view() -> None:
             "$N_{\\text{pv}} \\times N_{\\text{el}}$ spiral-wound elements."
         )
 
-        st.markdown("#### 1. Coupled Solution-Diffusion & Film-Theory Concentration Polarization")
+        st.markdown("#### 1. Multi-Stage Progression, Brine Recycle & Valence-Selective Transport")
+        st.latex(r"Q_{\text{mix}} = Q_{\text{makeup}} + r Q_{\text{conc,array}}, \qquad c_{\text{mix},s} = \frac{Q_{\text{makeup}} c_{\text{makeup},s} + r Q_{\text{conc,array}} c_{\text{conc},s}}{Q_{\text{mix}}}")
         st.latex(r"J_w = A(T) \cdot FF \cdot \left[ \left(P_b - P_p\right) - \left(\pi(C_m) - \pi(C_p)\right) \right]")
-        st.latex(r"\beta = \exp\!\left(\frac{J_w}{k}\right), \qquad C_m = C_p + (C_b - C_p)\beta")
-        st.latex(r"J_s = J_w C_p = B(T) \cdot SPF \cdot (C_m - C_p) \implies C_p = \frac{B_{\text{eff}} \beta}{J_w + B_{\text{eff}}\beta} C_b")
-        st.latex(r"c_{\text{out}} = c_{\text{in}} \cdot \frac{q_{\text{in}} - 0.5 \alpha \Delta q_p}{q_{\text{out}} + 0.5 \alpha \Delta q_p}, \qquad \alpha = \frac{B_{\text{eff}}\beta}{J_w + B_{\text{eff}}\beta}")
+        st.latex(r"\beta = \exp\!\left(\frac{J_w}{k}\right), \qquad B_s = B(T) \cdot SPF \cdot m_s, \qquad \alpha_s = \frac{B_s \beta}{J_w + B_s \beta}")
+        st.latex(r"c_{\text{out},s} = c_{\text{in},s} \cdot \frac{q_{\text{in}} - 0.5 \alpha_s \Delta q_p}{q_{\text{out}} + 0.5 \alpha_s \Delta q_p}, \qquad c_{m,\text{exit},s} = c_{p,s} + (c_{\text{out},s} - c_{p,s})\beta")
 
-        st.markdown("#### 2. Spacer-Channel Hydrodynamics & Mass Transfer (Da Costa 1994 / Schock & Miquel 1987)")
+        st.markdown("#### 2. Spacer-Channel Hydrodynamics & Fouling-Coupled Pressure Drop")
         st.latex(r"d_h = \frac{4\varepsilon}{\frac{2}{h_{\text{sp}}} + (1-\varepsilon)\frac{4}{d_f}}, \qquad Sh = 0.20 \, Re^{0.57} Sc^{0.40}, \qquad k = \frac{Sh \cdot D_s}{d_h}")
-        st.latex(r"f_{\text{sp}} = 6.23 \, Re^{-0.30}, \qquad \Delta P_{\text{node}} = f_{\text{sp}} \frac{\rho u_{\text{eff}}^2 \Delta L}{2 d_h}")
+        st.latex(r"f_{\text{sp}} = 6.23 \, Re^{-0.30} \left[1 + 1.2 (1 - FF)^{1.5}\right], \qquad \Delta P_{\text{node}} = f_{\text{sp}} \frac{\rho u_{\text{eff}}^2 \Delta L}{2 d_h}")
 
-        st.markdown("#### 3. Thermophysical Properties, Arrhenius TCF & Modified Van 't Hoff Osmotic Pressure")
-        st.latex(r"TCF_w(T) = \frac{\mu_{w,25}}{\mu(T,S)} \exp\!\left[-E_{\text{poly},w}\left(\frac{1}{T_K}-\frac{1}{298.15}\right)\right]")
-        st.latex(r"\pi = \phi(I,T) \left(\sum_j c_j\right) R T \cdot 10^{-5} \quad [\text{bar}]")
+        st.markdown("#### 3. Carbonate Equilibrium pH, Ion Pairing & Multi-Mineral Scaling")
+        st.latex(r"[\text{HCO}_3^-] + 2[\text{CO}_3^{2-}] + [\text{OH}^-] - [\text{H}^+] = Alk_{\text{stream}} \quad \text{at fixed } [\text{CO}_2(\text{aq})]_{\text{feed}}")
+        st.latex(r"[\text{SO}_4^{2-}]_{\text{free}} + \sum_{\text{M} \in \{\text{Ca,Mg,Ba,Sr}\}} \frac{[\text{M}]_T K_{\text{M}} \gamma_2^2 [\text{SO}_4^{2-}]_{\text{free}}}{1 + K_{\text{M}} \gamma_2^2 [\text{SO}_4^{2-}]_{\text{free}}} = [\text{SO}_4]_T")
+        st.latex(r"LSI = pH - pH_s, \qquad S\&DSI = pH - (pCa + pAlk + K_{\text{SD}}(I,T)), \qquad SI_k = \log_{10}\!\left(\frac{IAP_k}{K_{sp,k}(T)}\right)")
 
-        st.markdown("#### 4. CaCO3 Langelier Saturation Index (Plummer & Busenberg 1982 + Davies)")
-        st.latex(r"LSI = pH_{\text{actual}} - pH_s, \qquad pH_s = (pK_2(T) - pK_s(T)) + pCa + pAlk + 5 A_{\text{DH}}(T)\left(\frac{\sqrt{I}}{1+\sqrt{I}} - 0.30 I\right)")
+        st.markdown("#### 4. Centrifugal Pump Curves, SEC Boundaries & Lifecycle Cost of Water (LCOW)")
+        st.latex(r"\eta_p(Q) = \eta_{\text{BEP}} \max\!\left(0.25,\, 1 - 0.55\left(\frac{Q - Q_{\text{BEP}}}{Q_{\text{BEP}}}\right)^2\right), \qquad \Delta P_{\text{pump}} = P_f - P_{\text{suction}}")
+        st.latex(r"SEC_{\text{pump}} = \frac{P_{\text{elec,pump}}}{Q_p}, \qquad CRF = \frac{r(1+r)^N}{(1+r)^N - 1}, \qquad LCOW = OPEX + \frac{CAPEX \cdot CRF + C_{\text{repl}} + C_{\text{O\&M}} + C_{\text{brine}}}{Q_p \cdot H_{\text{yr}}}")
 
-        st.markdown("#### 5. Specific Energy Consumption & ASTM D4516 Normalization")
-        st.latex(r"P_{\text{elec}} = \frac{P_f Q_f}{\eta_{\text{pump}} \eta_{\text{motor/VFD}}}, \qquad SEC = \frac{P_{\text{elec}}}{Q_p} \quad \left[\frac{\text{kWh}}{\text{m}^3}\right]")
-        st.latex(r"NPF = Q_p \cdot \frac{\Delta P_{\text{net,base}}}{\Delta P_{\text{net,curr}}} \cdot \frac{TCF_{w,\text{base}}}{TCF_{w,\text{curr}}}")
+        st.markdown("#### 5. Auto-Calibration Jacobian Uncertainty & ASTM D4516 Normalization")
+        st.latex(r"\operatorname{Cov}(\hat{\theta}) = s^2 (J^T J)^+, \qquad CI_{95\%} = \hat{\theta}_j \pm t_{0.975,\nu}\sqrt{\operatorname{Cov}_{jj}}")
+        st.latex(r"NPF = Q_p \frac{\Delta P_{\text{net,base}}}{\Delta P_{\text{net,curr}}} \frac{TCF_{w,\text{base}}}{TCF_{w,\text{curr}}}, \qquad \Delta P_{\text{norm}} = \Delta P \left(\frac{\mu_{\text{base}}}{\mu}\right)^{0.30}\left(\frac{Q_{\text{avg,base}}}{Q_{\text{avg}}}\right)^{1.7}")
 
         st.markdown(
             """
             **Key Assumptions & Scope:**
-            - Steady-state incompressible brackish brine flow across rectangular spacer-filled channels; Millero-Poisson density & Sharqawy viscosity correlations validated over **5–45 °C**.
-            - Electroneutral bulk speciation closes charge balance using **Ca²⁺**, **HCO₃⁻ / CO₃²⁻**, and **Na⁺ / Cl⁻** (plus optional **Mg²⁺** and **SO₄²⁻**).
-            - Scaling risk evaluated strictly at feed bulk, concentrate outlet, and trailing-element membrane surface boundary layer.
+            - Steady-state incompressible multi-stage brackish brine transport with optional concentrate recycle; Millero-Poisson density & Sharqawy viscosity validated over **5–45 °C**.
+            - Selectivity multipliers differentiate divalent ions (**Ca²⁺, Mg²⁺, Ba²⁺, Sr²⁺, SO₄²⁻, CO₃²⁻** at `0.25×B`), monovalent ions (`1.00×B`), and neutral silica (**SiO₂** at `1.25×B`).
+            - Saturation indices (`LSI`, `S&DSI`, Gypsum, Amorphous Silica, Barite, Celestite) are **thermodynamic equilibrium indicators** (distinct from precipitation nucleation kinetics); CIP actions and antiscalant ceilings require OEM manual verification.
             """
         )
 

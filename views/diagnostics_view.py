@@ -6,6 +6,8 @@ and ASTM D4516 Membrane Health & CIP Maintenance Diagnostics.
 from __future__ import annotations
 
 import math
+import json
+from dataclasses import asdict
 from html import escape
 from typing import List
 
@@ -141,25 +143,50 @@ def render_diagnostics_view(
     # Critical Scaling & Hydraulic Safety Interlock Banner
     low_conc = any(w.code == "LOW_CONCENTRATE_FLOW" for w in sim.warnings)
     dryout = any(w.code == "HYDRAULIC_DRYOUT_LIMIT" for w in sim.warnings)
-    if sim.tail_wall_lsi.lsi > lsi_lim or dryout:
+    tail_m = sim.tail_wall_mineral_scaling
+    pref_idx = tail_m.preferred_carbonate_index if tail_m is not None else "LSI"
+    active_carb_val = (
+        tail_m.calcite_sdsi
+        if (tail_m is not None and pref_idx == "S&DSI")
+        else sim.tail_wall_lsi.lsi
+    )
+    mineral_breaches = []
+    if tail_m is not None:
+        for m_name, pct_sat in (
+            ("Gypsum", tail_m.gypsum_pct_saturation),
+            ("Amorphous Silica", tail_m.amorphous_silica_pct_saturation),
+            ("Barite", tail_m.barite_pct_saturation),
+            ("Celestite", tail_m.celestite_pct_saturation),
+        ):
+            if pct_sat >= 100.0:
+                mineral_breaches.append(f"{m_name} ({pct_sat:.0f}% sat)")
+
+    if active_carb_val > lsi_lim or dryout or mineral_breaches:
+        breach_txt = (
+            f" Supersaturated minerals: {', '.join(mineral_breaches)}."
+            if mineral_breaches
+            else ""
+        )
         st.markdown(
             f'<div class="hc-banner hc-banner-crit"><strong>CRITICAL SCALING / HYDRAULIC SAFETY INTERLOCK:</strong> '
-            f'Trailing membrane LSI is <b>{sim.tail_wall_lsi.lsi:+.2f}</b> (ceiling <b>{lsi_lim:+.2f}</b>). '
-            f'Immediate remedies: reduce system recovery by increasing concentrate reject flow, enable/increase antiscalant dosing, or schedule an Acid CIP.</div>',
+            f'Trailing membrane {escape(pref_idx)} is <b>{active_carb_val:+.2f}</b> (ceiling <b>{lsi_lim:+.2f}</b>).{escape(breach_txt)} '
+            f'Immediate remedies: reduce system recovery by increasing concentrate reject flow, verify/enable antiscalant dosing, or schedule an Acid CIP.</div>',
             unsafe_allow_html=True,
         )
-    elif low_conc or sim.tail_wall_lsi.lsi > 0.0:
+    elif low_conc or active_carb_val > 0.0:
         st.markdown(
             f'<div class="hc-banner hc-banner-warn"><strong>SCALING / POLARIZATION WATCH:</strong> '
-            f'Tail-Wall LSI = <b>{sim.tail_wall_lsi.lsi:+.2f}</b> ({escape(sim.tail_wall_lsi.classification)}). Monitor brine velocity and antiscalant residual.</div>',
+            f'Tail-Wall {escape(pref_idx)} = <b>{active_carb_val:+.2f}</b> ({escape(sim.tail_wall_lsi.classification)}). Monitor brine velocity and antiscalant residual.</div>',
             unsafe_allow_html=True,
         )
     else:
         st.markdown(
             f'<div class="hc-banner hc-banner-ok"><strong>THERMODYNAMIC SCALING SAFE:</strong> '
-            f'Tail-Wall LSI = <b>{sim.tail_wall_lsi.lsi:+.2f}</b> is safely within ceiling <b>{lsi_lim:+.2f}</b>.</div>',
+            f'Tail-Wall {escape(pref_idx)} = <b>{active_carb_val:+.2f}</b> is safely within ceiling <b>{lsi_lim:+.2f}</b>.</div>',
             unsafe_allow_html=True,
         )
+    if chemical.antiscalant_enabled:
+        st.caption(f"**Antiscalant Ceiling Notice:** {chemical.screening_limit_note}")
 
     # LSI Spectrum Plot & Details
     fig_lsi = build_lsi_spectrum_figure(sim, lsi_lim)
@@ -183,11 +210,56 @@ def render_diagnostics_view(
     )
     st.dataframe(lsi_df, use_container_width=True, hide_index=True)
 
+    mineral_list = [
+        m
+        for m in (
+            sim.feed_mineral_scaling,
+            sim.concentrate_mineral_scaling,
+            sim.tail_wall_mineral_scaling,
+        )
+        if m is not None
+    ]
+    if mineral_list:
+        st.markdown("#### Multi-Mineral Equilibrium Scaling Indicators (with Neutral Ion Pairing)")
+        min_df = pd.DataFrame(
+            [
+                {
+                    "Location": m.location,
+                    "Eq. pH": round(m.ph_equilibrium, 2),
+                    "LSI": round(m.calcite_lsi, 2),
+                    "S&DSI": round(m.calcite_sdsi, 2),
+                    "Preferred": m.preferred_carbonate_index,
+                    "Gypsum (% Sat)": f"{m.gypsum_pct_saturation:.1f}%" if m.gypsum_si is not None else "N/A",
+                    "Silica (% Sat)": f"{m.amorphous_silica_pct_saturation:.1f}%" if m.amorphous_silica_si is not None else "N/A",
+                    "Barite (% Sat)": f"{m.barite_pct_saturation:.1f}%" if m.barite_si is not None else "N/A",
+                    "Celestite (% Sat)": f"{m.celestite_pct_saturation:.1f}%" if m.celestite_si is not None else "N/A",
+                }
+                for m in mineral_list
+            ]
+        )
+        st.dataframe(min_df, use_container_width=True, hide_index=True)
+        st.caption(mineral_list[-1].note)
+
     # ASTM D4516 Membrane Health & CIP Diagnostics
     st.divider()
     st.subheader("ASTM D4516 Membrane Health & CIP Diagnostics")
     clean_sp, clean_res = _solve_yield_matched_clean_baseline(sim, feed_water, skid, setpoints)
-    diag = run_membrane_diagnostics(sim, clean_res, setpoints, clean_sp)
+    if "diag_obs_dp_override" not in st.session_state:
+        st.session_state["diag_obs_dp_override"] = 0.0
+    obs_dp_ovr = st.number_input(
+        "Measured Vessel dP Override (bar, 0 = use model predicted dP)",
+        min_value=0.0,
+        max_value=15.0,
+        step=0.05,
+        key="diag_obs_dp_override",
+    )
+    diag = run_membrane_diagnostics(
+        sim,
+        clean_res,
+        setpoints,
+        clean_sp,
+        observed_dp_bar=(float(obs_dp_ovr) if float(obs_dp_ovr) > 0.0 else None),
+    )
 
     status_pill = (
         "hc-pill-crit"
@@ -231,6 +303,7 @@ def render_diagnostics_view(
     if len(diag.recommended_actions) > len(diag.likely_mechanisms):
         for extra in diag.recommended_actions[len(diag.likely_mechanisms):]:
             st.info(extra)
+    st.caption(f"**Screening Guidance Notice:** {diag.screening_disclaimer}")
 
     # Zero-Friction Auto-Calibration Workspace
     st.divider()
@@ -253,6 +326,8 @@ def render_diagnostics_view(
             [
                 {
                     "feed_pressure_bar": float(setpoints.feed_pressure_bar),
+                    "concentrate_pressure_bar": float("nan"),
+                    "observed_dp_bar": float("nan"),
                     "feed_flow_m3_hr": float(setpoints.feed_flow_m3_hr),
                     "permeate_flow_m3_hr": round(sim.permeate_stream.flow_m3_hr, 2),
                     "feed_tds_mg_L": float(feed_water.tds_mg_L),
@@ -272,6 +347,14 @@ def render_diagnostics_view(
                 t_c_val = float(row["temperature_c"])
                 if not all(math.isfinite(v) for v in (p_f_val, q_f_val, q_p_val, c_f_val, c_p_val, t_c_val)):
                     continue
+
+                raw_pc = row.get("concentrate_pressure_bar")
+                raw_dp = row.get("observed_dp_bar")
+                pc_val = float(raw_pc) if (raw_pc is not None and pd.notna(raw_pc) and math.isfinite(float(raw_pc)) and float(raw_pc) >= 0.0) else None
+                dp_val = float(raw_dp) if (raw_dp is not None and pd.notna(raw_dp) and math.isfinite(float(raw_dp)) and float(raw_dp) >= 0.0) else None
+                if dp_val is None and pc_val is not None:
+                    dp_val = max(0.0, p_f_val - pc_val)
+
                 records.append(
                     PlantMeasurementRecord(
                         feed_pressure_bar=p_f_val,
@@ -284,10 +367,20 @@ def render_diagnostics_view(
                         ph=feed_water.ph,
                         calcium_hardness_mg_L_caco3=feed_water.calcium_hardness_mg_L_caco3,
                         alkalinity_mg_L_caco3=feed_water.alkalinity_mg_L_caco3,
+                        observed_dp_bar=dp_val,
                     )
                 )
             except (ValueError, TypeError, KeyError):
                 continue
+
+    cal_fingerprint = json.dumps(
+        {
+            "skid": asdict(skid),
+            "sub_nodes": setpoints.sub_nodes_per_element,
+            "records": [asdict(r) for r in records],
+        },
+        sort_keys=True,
+    )
 
     if st.button("Run Auto-Calibration Solver", type="primary", key="cal_run_btn"):
         if not records:
@@ -297,17 +390,52 @@ def render_diagnostics_view(
                 with st.spinner("Fitting FF and SPF via bounded nonlinear least-squares..."):
                     cal_res = auto_calibrate_plant(records, skid, setpoints.sub_nodes_per_element)
                 st.session_state["last_cal_result"] = (records, cal_res)
+                st.session_state["last_cal_fingerprint"] = cal_fingerprint
             except ValueError as exc:
                 st.error(f"Calibration input validation failed: {exc}")
 
     if "last_cal_result" in st.session_state:
+        if st.session_state.get("last_cal_fingerprint") != cal_fingerprint:
+            st.markdown(
+                '<div class="hc-banner hc-banner-warn"><strong>Calibration inputs changed:</strong> Click <b>Run Auto-Calibration Solver</b> to refresh fitted parameters for the updated records or skid.</div>',
+                unsafe_allow_html=True,
+            )
+            return
+
         cal_recs, cal_res = st.session_state["last_cal_result"]
         assert isinstance(cal_res, AutoCalibrationResult)
+        id_cls = "hc-pill-ok" if cal_res.identifiable else "hc-pill-warn"
+        st.markdown(
+            f'<div style="margin:4px 0 8px 0;"><span class="hc-pill {id_cls}">Identifiability: {escape(cal_res.identifiability_status)}</span></div>',
+            unsafe_allow_html=True,
+        )
+
+        ff_sub = (
+            f"±{cal_res.ff_std_err:.4f} | 95% CI [{cal_res.ff_ci95[0]:.3f}, {cal_res.ff_ci95[1]:.3f}]"
+            if (cal_res.ff_ci95 is not None and cal_res.ff_std_err is not None)
+            else "0 DoF (Single-Snapshot)"
+        )
+        spf_sub = (
+            f"±{cal_res.spf_std_err:.4f} | 95% CI [{cal_res.spf_ci95[0]:.3f}, {cal_res.spf_ci95[1]:.3f}]"
+            if (cal_res.spf_ci95 is not None and cal_res.spf_std_err is not None)
+            else "0 DoF (Single-Snapshot)"
+        )
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Fitted Fouling Factor (FF)", f"{cal_res.fitted_fouling_factor:.4f}")
-        c2.metric("Fitted Salt Passage (SPF)", f"{cal_res.fitted_salt_passage_factor:.4f}")
-        c3.metric("Yield Fit Error (MAPE)", f"{cal_res.qp_mape_pct:.2f}%", f"RMSE {cal_res.qp_rmse_m3_hr:.3f} m3/hr")
-        c4.metric("Permeate TDS Error (MAPE)", f"{cal_res.cp_mape_pct:.2f}%", f"RMSE {cal_res.cp_rmse_mg_L:.2f} mg/L")
+        c1.metric("Fitted Fouling Factor (FF)", f"{cal_res.fitted_fouling_factor:.4f}", ff_sub, delta_color="off")
+        c2.metric("Fitted Salt Passage (SPF)", f"{cal_res.fitted_salt_passage_factor:.4f}", spf_sub, delta_color="off")
+        c3.metric("Yield Fit Error (MAPE)", f"{cal_res.qp_mape_pct:.2f}%", f"RMSE {cal_res.qp_rmse_m3_hr:.3f} m3/hr", delta_color="off")
+        c4.metric("Permeate TDS Error (MAPE)", f"{cal_res.cp_mape_pct:.2f}%", f"RMSE {cal_res.cp_rmse_mg_L:.2f} mg/L", delta_color="off")
+
+        stat_notes = []
+        if cal_res.param_correlation is not None and cal_res.jacobian_condition_number is not None:
+            cond_txt = f"{cal_res.jacobian_condition_number:.1f}" if math.isfinite(cal_res.jacobian_condition_number) else "Inf"
+            stat_notes.append(f"Parameter Correlation: {cal_res.param_correlation:+.3f} | Jacobian Cond: {cond_txt}")
+        if cal_res.observed_dp_count > 0 and cal_res.mean_observed_dp_bar is not None and cal_res.mean_predicted_dp_bar is not None and cal_res.dp_bias_bar is not None:
+            stat_notes.append(
+                f"Measured dP ({cal_res.observed_dp_count} pts): Obs {cal_res.mean_observed_dp_bar:.3f} bar vs. Model {cal_res.mean_predicted_dp_bar:.3f} bar (Bias {cal_res.dp_bias_bar:+.3f} bar)"
+            )
+        if stat_notes:
+            st.caption(" | ".join(stat_notes))
 
         for w in cal_res.warnings:
             st.warning(w)

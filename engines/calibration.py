@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import numpy as np
 from scipy.optimize import least_squares
+from scipy.stats import t as student_t
 
 from engines.fluid_mechanics import simulate_ro_skid
 from engines.models import (
@@ -39,6 +40,22 @@ class PlantMeasurementRecord:
 
     def validate(self) -> List[str]:
         warnings: List[str] = []
+        for fname, val in (
+            ("feed_pressure_bar", self.feed_pressure_bar),
+            ("feed_flow_m3_hr", self.feed_flow_m3_hr),
+            ("permeate_flow_m3_hr", self.permeate_flow_m3_hr),
+            ("feed_tds_mg_L", self.feed_tds_mg_L),
+            ("permeate_tds_mg_L", self.permeate_tds_mg_L),
+            ("temperature_c", self.temperature_c),
+            ("permeate_pressure_bar", self.permeate_pressure_bar),
+            ("ph", self.ph),
+            ("calcium_hardness_mg_L_caco3", self.calcium_hardness_mg_L_caco3),
+            ("alkalinity_mg_L_caco3", self.alkalinity_mg_L_caco3),
+        ):
+            if not math.isfinite(float(val)):
+                raise ValueError(f"{fname} must be a finite number (got {val}).")
+        if self.observed_dp_bar is not None and not math.isfinite(float(self.observed_dp_bar)):
+            raise ValueError(f"observed_dp_bar must be finite (got {self.observed_dp_bar}).")
         if self.feed_pressure_bar <= 0.0 or self.feed_flow_m3_hr <= 0.0:
             raise ValueError("Observed feed pressure and feed flow must be > 0.")
         if self.permeate_flow_m3_hr < 0.0:
@@ -71,6 +88,18 @@ class AutoCalibrationResult:
     cp_mape_pct: float
     predicted_results: List[SimulationResult] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
+    identifiable: bool = True
+    identifiability_status: str = "Identifiable"
+    ff_std_err: Optional[float] = None
+    spf_std_err: Optional[float] = None
+    ff_ci95: Optional[Tuple[float, float]] = None
+    spf_ci95: Optional[Tuple[float, float]] = None
+    param_correlation: Optional[float] = None
+    jacobian_condition_number: Optional[float] = None
+    observed_dp_count: int = 0
+    mean_observed_dp_bar: Optional[float] = None
+    mean_predicted_dp_bar: Optional[float] = None
+    dp_bias_bar: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -84,6 +113,10 @@ class DiagnosticReport:
     recommended_actions: List[str] = field(default_factory=list)
     likely_mechanisms: List[str] = field(default_factory=list)
     summary: str = ""
+    screening_disclaimer: str = (
+        "Engineering screening indicator only; confirm CIP chemistry, pH/temperature "
+        "limits, and warranty rules against membrane OEM cleaning manuals."
+    )
 
 
 def auto_calibrate_plant(
@@ -229,6 +262,88 @@ def auto_calibrate_plant(
             f"High calibration residual (Qp MAPE={qp_mape:.1f}%, Cp MAPE={cp_mape:.1f}%): inspect sensor outliers."
         )
 
+    # Parameter uncertainty (95% CI), SVD covariance & identifiability checks
+    n_obs = len(opt.fun)
+    dof = n_obs - 2
+    ff_se: Optional[float] = None
+    spf_se: Optional[float] = None
+    ff_ci: Optional[Tuple[float, float]] = None
+    spf_ci: Optional[Tuple[float, float]] = None
+    corr_val: Optional[float] = None
+    cond_num: Optional[float] = None
+    identifiable = True
+    ident_status = "Identifiable"
+
+    if len(records) <= 1 or dof <= 0:
+        identifiable = False
+        ident_status = "Under-Determined (Single-Snapshot, 0 DoF)"
+        warnings.append(
+            "Single-snapshot calibration has 0 degrees of freedom; supply >=2 varied operating "
+            "snapshots to compute statistical confidence bounds and separate FF/SPF effects."
+        )
+    else:
+        jac = np.asarray(opt.jac, dtype=float)
+        _, s_vals, vt = np.linalg.svd(jac, full_matrices=False)
+        s_max = float(s_vals[0]) if len(s_vals) > 0 else 0.0
+        s_min = float(s_vals[-1]) if len(s_vals) > 1 else 0.0
+        cond_num = (s_max / s_min) if s_min > 1e-14 else float("inf")
+
+        p_vals = [r.feed_pressure_bar for r in records]
+        q_vals = [r.feed_flow_m3_hr for r in records]
+        t_vals = [r.temperature_c for r in records]
+        tds_vals = [r.feed_tds_mg_L for r in records]
+        low_diversity = (
+            (max(p_vals) - min(p_vals) < 0.1)
+            and (max(q_vals) - min(q_vals) < 0.1)
+            and (max(t_vals) - min(t_vals) < 0.5)
+            and (max(tds_vals) - min(tds_vals) < 5.0)
+        )
+        bound_active = ff_fit <= 0.105 or ff_fit >= 0.995 or spf_fit <= 0.505 or spf_fit >= 9.95
+
+        if s_max <= 1e-12 or s_min <= 1e-8 * s_max or not math.isfinite(cond_num) or cond_num > 1.0e5:
+            identifiable = False
+            ident_status = "Ill-Conditioned / Rank-Deficient Jacobian"
+            warnings.append(
+                "Calibration Jacobian is rank-deficient or ill-conditioned; FF and SPF cannot be uniquely identified."
+            )
+        elif low_diversity:
+            identifiable = False
+            ident_status = "Collinear Operating Snapshots"
+            warnings.append(
+                "Calibration records share nearly identical operating conditions; vary feed pressure/flow for robust parameter separation."
+            )
+        elif bound_active:
+            identifiable = False
+            ident_status = "Active Parameter Bound"
+
+        inv_s2 = np.array(
+            [(1.0 / (sv**2)) if (s_max > 0.0 and sv > 1.0e-10 * s_max) else 0.0 for sv in s_vals],
+            dtype=float,
+        )
+        jtj_pinv = (vt.T * inv_s2) @ vt
+        s2 = float(np.sum(np.square(opt.fun))) / float(dof)
+        cov = s2 * jtj_pinv
+
+        ff_se = math.sqrt(max(0.0, float(cov[0, 0])))
+        spf_se = math.sqrt(max(0.0, float(cov[1, 1])))
+        t_crit = float(student_t.ppf(0.975, df=dof))
+        ff_ci = (max(0.10, ff_fit - t_crit * ff_se), min(1.00, ff_fit + t_crit * ff_se))
+        spf_ci = (max(0.50, spf_fit - t_crit * spf_se), min(10.0, spf_fit + t_crit * spf_se))
+        if ff_se > 1e-12 and spf_se > 1e-12:
+            corr_val = max(-1.0, min(1.0, float(cov[0, 1]) / (ff_se * spf_se)))
+        else:
+            corr_val = 0.0
+
+    dp_pairs = [
+        (rec.observed_dp_bar, pred.total_dp_bar)
+        for rec, pred in zip(records, predicted_results)
+        if rec.observed_dp_bar is not None
+    ]
+    obs_dp_cnt = len(dp_pairs)
+    mean_obs_dp = float(np.mean([p[0] for p in dp_pairs])) if obs_dp_cnt > 0 else None
+    mean_pred_dp = float(np.mean([p[1] for p in dp_pairs])) if obs_dp_cnt > 0 else None
+    dp_bias = (mean_obs_dp - mean_pred_dp) if (mean_obs_dp is not None and mean_pred_dp is not None) else None
+
     return AutoCalibrationResult(
         converged=bool(opt.success),
         fitted_fouling_factor=ff_fit,
@@ -239,6 +354,18 @@ def auto_calibrate_plant(
         cp_mape_pct=cp_mape,
         predicted_results=predicted_results,
         warnings=warnings,
+        identifiable=identifiable,
+        identifiability_status=ident_status,
+        ff_std_err=ff_se,
+        spf_std_err=spf_se,
+        ff_ci95=ff_ci,
+        spf_ci95=spf_ci,
+        param_correlation=corr_val,
+        jacobian_condition_number=cond_num,
+        observed_dp_count=obs_dp_cnt,
+        mean_observed_dp_bar=mean_obs_dp,
+        mean_predicted_dp_bar=mean_pred_dp,
+        dp_bias_bar=dp_bias,
     )
 
 def _log_mean_concentration(c_feed: float, c_conc: float) -> float:

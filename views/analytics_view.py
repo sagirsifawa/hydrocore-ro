@@ -8,14 +8,20 @@ from __future__ import annotations
 
 import io
 from dataclasses import asdict
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
-from engines.economics import ChemicalDosingConfig, UtilityTariffConfig
-from engines.models import FeedWaterChemistry, OperatingSetpoints, SimulationResult, SkidConfiguration
+from engines.economics import ChemicalDosingConfig, LifecycleCapexConfig, UtilityTariffConfig
+from engines.models import (
+    FeedWaterChemistry,
+    OperatingSetpoints,
+    SimulationResult,
+    SkidConfiguration,
+    StageSummary,
+)
 from engines.sweeps import (
     extract_axial_profile,
     sweep_feed_flow,
@@ -33,6 +39,7 @@ def _cached_sweeps(
     sp_dict: Dict[str, Any],
     util_dict: Dict[str, Any],
     chem_dict: Dict[str, Any],
+    capex_dict: Optional[Dict[str, Any]] = None,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, Any]]:
     from engines.models import MembraneSpec
 
@@ -44,6 +51,7 @@ def _cached_sweeps(
     sp_obj = OperatingSetpoints(**sp_dict)
     util_obj = UtilityTariffConfig(**util_dict)
     chem_obj = ChemicalDosingConfig(**chem_dict)
+    capex_obj = LifecycleCapexConfig(**capex_dict) if capex_dict is not None else None
 
     s_p = sweep_feed_pressure(
         water_obj,
@@ -68,6 +76,7 @@ def _cached_sweeps(
         sp_obj,
         utility=util_obj,
         chemical=chem_obj,
+        capex=capex_obj,
         rec_min_pct=40.0,
         rec_max_pct=85.0,
         n_points=15,
@@ -197,6 +206,45 @@ def build_axial_profile_figure(axial_rows: List[Dict[str, Any]]) -> plt.Figure:
     return fig
 
 
+def build_stage_breakdown_figure(stage_summaries: List[StageSummary]) -> plt.Figure:
+    """Build 2-panel stage-by-stage yield/recovery and flux/dP comparison chart using TOKENS."""
+    apply_matplotlib_style()
+    t = TOKENS
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 3.8), dpi=180)
+    fig.subplots_adjust(wspace=0.34)
+
+    labels = [f"Stage {s.stage_index}\n({s.parallel_vessels}x{s.elements_per_vessel})" for s in stage_summaries]
+    x = list(range(len(stage_summaries)))
+    qp_vals = [s.permeate_flow_m3_hr for s in stage_summaries]
+    rec_vals = [s.stage_recovery_pct for s in stage_summaries]
+    flux_vals = [s.average_flux_lmh for s in stage_summaries]
+    dp_vals = [s.stage_dp_bar for s in stage_summaries]
+
+    b1 = ax1.bar(x, qp_vals, width=0.45, color=t.series_cobalt, edgecolor=t.border_strong, label="Permeate Yield (m3/hr)")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(labels)
+    style_axis(ax1, "Stage Permeate Yield & Recovery", "Array Stage", "Permeate Yield (m3/hr)")
+    ax1b = ax1.twinx()
+    l1 = ax1b.plot(x, rec_vals, color=t.series_teal, linewidth=2.2, marker="o", label="Stage Recovery (%)")
+    ax1b.set_ylabel("Stage Recovery (%)", color=t.series_teal)
+    ax1b.tick_params(axis="y", colors=t.series_teal)
+    ax1b.spines["top"].set_visible(False)
+    ax1.legend([b1] + l1, ["Permeate Yield (m3/hr)", "Stage Recovery (%)"], loc="upper right")
+
+    b2 = ax2.bar(x, flux_vals, width=0.45, color=t.series_teal, edgecolor=t.border_strong, label="Average Flux (LMH)")
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(labels)
+    style_axis(ax2, "Stage Average Flux & Differential Pressure", "Array Stage", "Average Flux (LMH)")
+    ax2b = ax2.twinx()
+    l2 = ax2b.plot(x, dp_vals, color=t.series_amber, linewidth=2.2, marker="s", label="Stage dP (bar)")
+    ax2b.set_ylabel("Stage dP (bar)", color=t.series_amber)
+    ax2b.tick_params(axis="y", colors=t.series_amber)
+    ax2b.spines["top"].set_visible(False)
+    ax2.legend([b2] + l2, ["Average Flux (LMH)", "Stage dP (bar)"], loc="upper right")
+
+    fig.tight_layout()
+    return fig
+
 def _fig_to_png_bytes(fig: plt.Figure) -> bytes:
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=300, bbox_inches="tight")
@@ -211,6 +259,7 @@ def render_analytics_view(
     setpoints: OperatingSetpoints,
     utility: UtilityTariffConfig,
     chemical: ChemicalDosingConfig,
+    capex: LifecycleCapexConfig | None = None,
 ) -> None:
     st.subheader("Process Sensitivity & Parametric Analytics Suite")
 
@@ -220,12 +269,31 @@ def render_analytics_view(
         asdict(setpoints),
         asdict(utility),
         asdict(chemical),
+        asdict(capex) if capex is not None else None,
     )
 
     fig_grid = build_sensitivity_grid_figure(s_p, s_t, s_q, frontier)
     png_grid = _fig_to_png_bytes(fig_grid)
     st.pyplot(fig_grid, use_container_width=True)
     plt.close(fig_grid)
+    u_pt = frontier.get("unconstrained")
+    s_pt = frontier.get("lsi_safe")
+    m1, m2, m3 = st.columns(3)
+    m1.metric(
+        "Unconstrained Min SEC",
+        f"{u_pt['target_recovery_pct']:.1f}% Rec" if u_pt else "N/A",
+        f"{u_pt['sec_kwh_m3']:.3f} kWh/m3" if u_pt else None,
+    )
+    m2.metric(
+        "LSI-Safe Optimum",
+        f"{s_pt['target_recovery_pct']:.1f}% Rec" if s_pt else "None in Range",
+        f"LSI {s_pt['tail_wall_lsi']:+.2f}" if s_pt else None,
+    )
+    m3.metric(
+        f"Safe Optimum LCOW ({utility.currency_symbol}/m3)",
+        f"{s_pt['lcow_per_m3']:,.2f}" if s_pt else "N/A",
+        f"Pump SEC: {s_pt['pump_sec_kwh_m3']:.2f} kWh/m3" if s_pt else None,
+    )
 
     c_dl1, c_dl2, c_dl3 = st.columns(3)
     c_dl1.download_button(
@@ -249,6 +317,40 @@ def render_analytics_view(
         mime="text/csv",
         use_container_width=True,
     )
+
+    if len(sim.stage_summaries) > 1:
+        st.divider()
+        st.subheader("Stage-by-Stage Array Breakdown")
+        fig_stg = build_stage_breakdown_figure(sim.stage_summaries)
+        png_stg = _fig_to_png_bytes(fig_stg)
+        st.pyplot(fig_stg, use_container_width=True)
+        plt.close(fig_stg)
+
+        stg_tbl = pd.DataFrame(
+            [
+                {
+                    "Stage": f"Stage {s.stage_index}",
+                    "Membrane": s.membrane_model,
+                    "PV x El": f"{s.parallel_vessels} x {s.elements_per_vessel}",
+                    "Inlet Flow (m3/hr)": round(s.inlet_flow_m3_hr, 2),
+                    "Inlet P (bar)": round(s.inlet_pressure_bar, 2),
+                    "Boost (bar)": round(s.interstage_boost_bar, 2),
+                    "Permeate (m3/hr)": round(s.permeate_flow_m3_hr, 2),
+                    "Stage Rec (%)": round(s.stage_recovery_pct, 1),
+                    "Avg Flux (LMH)": round(s.average_flux_lmh, 1),
+                    "Stage dP (bar)": round(s.stage_dp_bar, 3),
+                    "Perm TDS (mg/L)": round(s.permeate_tds_mg_L, 2),
+                }
+                for s in sim.stage_summaries
+            ]
+        )
+        st.dataframe(stg_tbl, use_container_width=True, hide_index=True)
+        st.download_button(
+            "Download Stage Breakdown (300 DPI PNG)",
+            data=png_stg,
+            file_name="hydrocore_ro_stage_breakdown.png",
+            mime="image/png",
+        )
 
     st.divider()
     st.subheader("Axial Element-by-Element Transport Profile")

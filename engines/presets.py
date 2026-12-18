@@ -11,7 +11,9 @@ from engines.models import (
     FeedWaterChemistry,
     MembraneSpec,
     OperatingSetpoints,
+    PumpCurveSpec,
     SkidConfiguration,
+    StageSpec,
 )
 
 # ---------------------------------------------------------------------------
@@ -62,50 +64,127 @@ MEMBRANE_LIBRARY: Dict[str, MembraneSpec] = {
 # ---------------------------------------------------------------------------
 # 2. Industrial Skid Configurations (Including Sagir Enterprises Baseline)
 # ---------------------------------------------------------------------------
-SKID_LIBRARY: Dict[str, SkidConfiguration] = {
-    "Sagir Enterprises Calibrated Skid (2 PV x 2 El | CDLF 8-16)": SkidConfiguration(
-        skid_name="Sagir Enterprises Calibrated Skid (2x2 8040)",
-        membrane=MEMBRANE_LIBRARY["BW30-400 (High-Rejection Brackish 8040)"],
-        parallel_vessels=2,
-        elements_per_vessel=2,
-        pump_name="CDLF 8-16 Multi-Stage Centrifugal Pump",
-        pump_hydraulic_efficiency=0.68,
-        motor_vfd_efficiency=0.90,
-        pump_nominal_flow_m3_hr=7.5,
-        pump_min_pressure_bar=14.0,
-        pump_max_pressure_bar=20.5,
-        min_concentrate_per_vessel_m3_hr=1.4,
-        max_beta_limit=1.30,
-    ),
-    "Standard Industrial 2:1 Array (2 PV x 4 El | BW30-400)": SkidConfiguration(
-        skid_name="Industrial Brackish Skid (2 PV x 4 Series 8040)",
-        membrane=MEMBRANE_LIBRARY["BW30-400 (High-Rejection Brackish 8040)"],
-        parallel_vessels=2,
-        elements_per_vessel=4,
-        pump_name="CDLF 16-14 Multi-Stage Centrifugal Pump",
-        pump_hydraulic_efficiency=0.72,
-        motor_vfd_efficiency=0.92,
-        pump_nominal_flow_m3_hr=14.0,
-        pump_min_pressure_bar=12.0,
-        pump_max_pressure_bar=25.0,
-        min_concentrate_per_vessel_m3_hr=2.2,
-        max_beta_limit=1.20,
-    ),
-    "Low-Energy Municipal Array (3 PV x 3 El | XLE-440)": SkidConfiguration(
-        skid_name="Low-Energy Municipal Skid (3 PV x 3 Series XLE-440)",
-        membrane=MEMBRANE_LIBRARY["XLE-440 (Extra-Low Energy Brackish 8040)"],
-        parallel_vessels=3,
-        elements_per_vessel=3,
-        pump_name="CDLF 20-10 Multi-Stage Centrifugal Pump",
-        pump_hydraulic_efficiency=0.74,
-        motor_vfd_efficiency=0.92,
-        pump_nominal_flow_m3_hr=20.0,
-        pump_min_pressure_bar=8.0,
-        pump_max_pressure_bar=18.0,
-        min_concentrate_per_vessel_m3_hr=2.5,
-        max_beta_limit=1.20,
-    ),
-}
+class _SkidLibraryDict(dict):
+    """Dictionary resolving legacy preset keys without duplicating entries in iteration."""
+
+    _ALIASES = {
+        "Standard Industrial 2:1 Array (2 PV x 4 El | BW30-400)": (
+            "Standard Industrial Single-Stage Array (2 PV x 4 El | BW30-400)"
+        ),
+    }
+
+    def __getitem__(self, key: str) -> SkidConfiguration:
+        return super().__getitem__(self._ALIASES.get(key, key))
+
+    def get(self, key: str, default=None):
+        return super().get(self._ALIASES.get(key, key), default)
+
+    def __contains__(self, key: object) -> bool:
+        if isinstance(key, str):
+            return super().__contains__(self._ALIASES.get(key, key))
+        return super().__contains__(key)
+
+
+SKID_LIBRARY: Dict[str, SkidConfiguration] = _SkidLibraryDict(
+    {
+        "Sagir Enterprises Calibrated Skid (2 PV x 2 El | CDLF 8-16)": SkidConfiguration(
+            skid_name="Sagir Enterprises Calibrated Skid (2x2 8040)",
+            membrane=MEMBRANE_LIBRARY["BW30-400 (High-Rejection Brackish 8040)"],
+            parallel_vessels=2,
+            elements_per_vessel=2,
+            pump_name="CDLF 8-16 Multi-Stage Centrifugal Pump",
+            pump_hydraulic_efficiency=0.68,
+            motor_vfd_efficiency=0.90,
+            pump_nominal_flow_m3_hr=7.5,
+            pump_min_pressure_bar=14.0,
+            pump_max_pressure_bar=20.5,
+            min_concentrate_per_vessel_m3_hr=1.4,
+            max_beta_limit=1.30,
+            pump_curve=PumpCurveSpec(
+                design_flow_m3_hr=7.5,
+                design_head_bar=16.5,
+                bep_hydraulic_efficiency=0.68,
+                shutoff_head_bar=22.0,
+                min_flow_m3_hr=3.0,
+                max_flow_m3_hr=12.5,
+            ),
+        ),
+        "Standard Industrial Single-Stage Array (2 PV x 4 El | BW30-400)": SkidConfiguration(
+            skid_name="Industrial Single-Stage Skid (2 PV x 4 Series 8040)",
+            membrane=MEMBRANE_LIBRARY["BW30-400 (High-Rejection Brackish 8040)"],
+            parallel_vessels=2,
+            elements_per_vessel=4,
+            pump_name="CDLF 16-14 Multi-Stage Centrifugal Pump",
+            pump_hydraulic_efficiency=0.72,
+            motor_vfd_efficiency=0.92,
+            pump_nominal_flow_m3_hr=14.0,
+            pump_min_pressure_bar=12.0,
+            pump_max_pressure_bar=25.0,
+            min_concentrate_per_vessel_m3_hr=2.2,
+            max_beta_limit=1.20,
+        ),
+        "Industrial 2:1 Tapered Two-Stage Array (2->1 PV x 4 El | BW30-400)": SkidConfiguration(
+            skid_name="Industrial 2:1 Tapered Two-Stage Skid (2->1 PV x 4 El)",
+            membrane=MEMBRANE_LIBRARY["BW30-400 (High-Rejection Brackish 8040)"],
+            parallel_vessels=2,
+            elements_per_vessel=4,
+            pump_name="CDLF 16-16 Two-Stage Process Pump",
+            pump_hydraulic_efficiency=0.73,
+            motor_vfd_efficiency=0.92,
+            pump_nominal_flow_m3_hr=15.0,
+            pump_min_pressure_bar=12.0,
+            pump_max_pressure_bar=28.0,
+            min_concentrate_per_vessel_m3_hr=2.2,
+            max_beta_limit=1.20,
+            stages=(
+                StageSpec(parallel_vessels=2, elements_per_vessel=4, membrane=None, interstage_boost_bar=0.0),
+                StageSpec(parallel_vessels=1, elements_per_vessel=4, membrane=None, interstage_boost_bar=0.0),
+            ),
+        ),
+        "Hybrid Two-Stage Brackish Array (2->1 PV x 3 El | XLE-440 + BW30-400)": SkidConfiguration(
+            skid_name="Hybrid Two-Stage Skid (XLE-440 Lead -> BW30-400 Tail)",
+            membrane=MEMBRANE_LIBRARY["XLE-440 (Extra-Low Energy Brackish 8040)"],
+            parallel_vessels=2,
+            elements_per_vessel=3,
+            pump_name="CDLF 16-12 Hybrid Feed Pump",
+            pump_hydraulic_efficiency=0.72,
+            motor_vfd_efficiency=0.92,
+            pump_nominal_flow_m3_hr=14.0,
+            pump_min_pressure_bar=10.0,
+            pump_max_pressure_bar=24.0,
+            min_concentrate_per_vessel_m3_hr=2.0,
+            max_beta_limit=1.22,
+            stages=(
+                StageSpec(
+                    parallel_vessels=2,
+                    elements_per_vessel=3,
+                    membrane=MEMBRANE_LIBRARY["XLE-440 (Extra-Low Energy Brackish 8040)"],
+                    interstage_boost_bar=0.0,
+                ),
+                StageSpec(
+                    parallel_vessels=1,
+                    elements_per_vessel=3,
+                    membrane=MEMBRANE_LIBRARY["BW30-400 (High-Rejection Brackish 8040)"],
+                    interstage_boost_bar=1.5,
+                ),
+            ),
+        ),
+        "Low-Energy Municipal Array (3 PV x 3 El | XLE-440)": SkidConfiguration(
+            skid_name="Low-Energy Municipal Skid (3 PV x 3 Series XLE-440)",
+            membrane=MEMBRANE_LIBRARY["XLE-440 (Extra-Low Energy Brackish 8040)"],
+            parallel_vessels=3,
+            elements_per_vessel=3,
+            pump_name="CDLF 20-10 Multi-Stage Centrifugal Pump",
+            pump_hydraulic_efficiency=0.74,
+            motor_vfd_efficiency=0.92,
+            pump_nominal_flow_m3_hr=20.0,
+            pump_min_pressure_bar=8.0,
+            pump_max_pressure_bar=18.0,
+            min_concentrate_per_vessel_m3_hr=2.5,
+            max_beta_limit=1.20,
+        ),
+    }
+)
 
 # ---------------------------------------------------------------------------
 # 3. Curated Water Chemistry Profiles

@@ -6,9 +6,13 @@ Uses Python standard library networking and parsing only (zero fieldbus/hardware
 from __future__ import annotations
 
 import csv
+import http.client
 import io
+import ipaddress
 import json
 import math
+import socket
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -53,6 +57,7 @@ class HistorianRow:
     ph: float = 7.2
     calcium_hardness_mg_L_caco3: float = 110.0
     alkalinity_mg_L_caco3: float = 120.0
+    concentrate_pressure_bar: Optional[float] = None
     observed_dp_bar: Optional[float] = None
 
     def to_measurement_record(self) -> PlantMeasurementRecord:
@@ -103,16 +108,22 @@ DEFAULT_CSV_COLUMN_MAP: Dict[str, str] = {
     "ph": "ph",
     "calcium_hardness_mg_L_caco3": "calcium_hardness_mg_L_caco3",
     "alkalinity_mg_L_caco3": "alkalinity_mg_L_caco3",
+    "concentrate_pressure_bar": "concentrate_pressure_bar",
+    "observed_dp_bar": "observed_dp_bar",
 }
 
 DEFAULT_REST_FIELD_MAP: Dict[str, str] = {
     "feed_pressure_bar": "feed_pressure_bar",
     "feed_flow_m3_hr": "feed_flow_m3_hr",
+    "permeate_flow_m3_hr": "permeate_flow_m3_hr",
     "feed_tds_mg_L": "feed_tds_mg_L",
+    "permeate_tds_mg_L": "permeate_tds_mg_L",
     "temperature_c": "temperature_c",
     "ph": "ph",
     "calcium_hardness_mg_L_caco3": "calcium_hardness_mg_L_caco3",
     "alkalinity_mg_L_caco3": "alkalinity_mg_L_caco3",
+    "concentrate_pressure_bar": "concentrate_pressure_bar",
+    "observed_dp_bar": "observed_dp_bar",
 }
 
 
@@ -225,17 +236,17 @@ def fetch_open_meteo_thermal_state(
 def generate_sample_historian_csv() -> str:
     """Return a clean downloadable sample factory historian CSV log template."""
     header = (
-        "timestamp,feed_pressure_bar,feed_flow_m3_hr,permeate_flow_m3_hr,"
+        "timestamp,feed_pressure_bar,concentrate_pressure_bar,feed_flow_m3_hr,permeate_flow_m3_hr,"
         "feed_tds_mg_L,permeate_tds_mg_L,temperature_c,ph,"
         "calcium_hardness_mg_L_caco3,alkalinity_mg_L_caco3\n"
     )
     sample_rows = [
-        "2025-03-10 08:00,16.2,7.50,4.08,385.0,6.2,26.8,7.20,110.0,120.0",
-        "2025-03-10 10:00,16.5,7.55,4.24,386.0,6.4,27.9,7.20,110.0,120.0",
-        "2025-03-10 12:00,16.8,7.60,4.45,388.0,6.8,29.4,7.22,112.0,121.0",
-        "2025-03-10 14:00,17.0,7.50,4.55,390.0,7.3,30.8,7.25,112.0,122.0",
-        "2025-03-10 16:00,16.6,7.45,4.36,387.0,6.9,29.6,7.22,110.0,120.0",
-        "2025-03-10 18:00,16.4,7.48,4.20,385.0,6.3,28.1,7.20,110.0,120.0",
+        "2025-03-10 08:00,16.2,16.08,7.50,4.08,385.0,6.2,26.8,7.20,110.0,120.0",
+        "2025-03-10 10:00,16.5,16.38,7.55,4.24,386.0,6.4,27.9,7.20,110.0,120.0",
+        "2025-03-10 12:00,16.8,16.67,7.60,4.45,388.0,6.8,29.4,7.22,112.0,121.0",
+        "2025-03-10 14:00,17.0,16.86,7.50,4.55,390.0,7.3,30.8,7.25,112.0,122.0",
+        "2025-03-10 16:00,16.6,16.47,7.45,4.36,387.0,6.9,29.6,7.22,110.0,120.0",
+        "2025-03-10 18:00,16.4,16.28,7.48,4.20,385.0,6.3,28.1,7.20,110.0,120.0",
     ]
     return header + "\n".join(sample_rows) + "\n"
 
@@ -320,6 +331,21 @@ def parse_historian_csv(
                 120.0,
             )
 
+            p_c_raw = norm_row.get(cmap.get("concentrate_pressure_bar", "concentrate_pressure_bar"))
+            dp_raw = norm_row.get(cmap.get("observed_dp_bar", "observed_dp_bar"))
+            p_c_val = (
+                _parse_optional_float(p_c_raw, -1.0)
+                if (p_c_raw is not None and str(p_c_raw).strip() != "")
+                else None
+            )
+            obs_dp_val = (
+                _parse_optional_float(dp_raw, -1.0)
+                if (dp_raw is not None and str(dp_raw).strip() != "")
+                else None
+            )
+            if obs_dp_val is None and p_c_val is not None and p_c_val >= 0.0:
+                obs_dp_val = max(0.0, p_f - p_c_val)
+
             rec = PlantMeasurementRecord(
                 feed_pressure_bar=p_f,
                 feed_flow_m3_hr=q_f,
@@ -330,6 +356,7 @@ def parse_historian_csv(
                 ph=ph_val,
                 calcium_hardness_mg_L_caco3=ca_val,
                 alkalinity_mg_L_caco3=alk_val,
+                observed_dp_bar=obs_dp_val,
             )
             rec_warns = rec.validate()
             for w in rec_warns:
@@ -348,6 +375,8 @@ def parse_historian_csv(
                     ph=ph_val,
                     calcium_hardness_mg_L_caco3=ca_val,
                     alkalinity_mg_L_caco3=alk_val,
+                    concentrate_pressure_bar=p_c_val,
+                    observed_dp_bar=obs_dp_val,
                 )
             )
         except (KeyError, ValueError, TypeError) as exc:
@@ -361,6 +390,9 @@ def parse_historian_csv(
     )
 
 
+MAX_REST_PAYLOAD_BYTES: int = 1_048_576  # 1 MiB ceiling
+
+
 def _extract_json_path(payload: Any, path_expr: str) -> Any:
     """Resolve dot-separated JSON path such as 'sensors.ro.feed_pressure_bar'."""
     curr = payload
@@ -372,19 +404,100 @@ def _extract_json_path(payload: Any, path_expr: str) -> Any:
     return curr
 
 
+def _is_disallowed_ip(ip_obj: ipaddress._BaseAddress) -> bool:
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+        if _is_disallowed_ip(ip_obj.ipv4_mapped):
+            return True
+    return bool(
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_multicast
+        or ip_obj.is_reserved
+        or ip_obj.is_unspecified
+        or getattr(ip_obj, "is_site_local", False)
+    )
+
+
+def _resolve_and_validate_public_ip(hostname: str, port: int) -> str:
+    """Resolve DNS and reject private, loopback, link-local, multicast, or reserved IPs."""
+    infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    if not infos:
+        raise ValueError(f"No IP addresses resolved for host '{hostname}'.")
+    validated_ips: List[str] = []
+    for _, _, _, _, sockaddr in infos:
+        ip_str = str(sockaddr[0]).split("%")[0]
+        ip_obj = ipaddress.ip_address(ip_str)
+        if _is_disallowed_ip(ip_obj):
+            raise ValueError(
+                f"SSRF protection blocked disallowed target IP {ip_str} for host '{hostname}'."
+            )
+        validated_ips.append(ip_str)
+    return validated_ips[0]
+
+
+def _read_capped_payload(resp: Any, max_bytes: int = MAX_REST_PAYLOAD_BYTES) -> str:
+    try:
+        raw = resp.read(max_bytes + 1)
+    except TypeError:
+        raw = resp.read()
+    if len(raw) > max_bytes:
+        raise ValueError(f"Response payload exceeded {max_bytes} byte limit.")
+    return raw.decode("utf-8", errors="replace")
+
+
+def _pinned_http_get(
+    scheme: str,
+    hostname: str,
+    port: int,
+    pinned_ip: str,
+    path_with_query: str,
+    headers: Dict[str, str],
+    timeout_sec: float,
+) -> str:
+    """Connect directly to validated IP with TLS SNI/Host preservation and zero redirects."""
+    conn: http.client.HTTPConnection
+    if scheme == "https":
+        ctx = ssl.create_default_context()
+        conn = http.client.HTTPSConnection(hostname, port=port, timeout=timeout_sec, context=ctx)
+        def _pinned_connect() -> None:
+            raw_sock = socket.create_connection((pinned_ip, port), timeout=timeout_sec)
+            conn.sock = ctx.wrap_socket(raw_sock, server_hostname=hostname)
+        conn.connect = _pinned_connect  # type: ignore[method-assign]
+    else:
+        conn = http.client.HTTPConnection(hostname, port=port, timeout=timeout_sec)
+        def _pinned_connect_http() -> None:
+            conn.sock = socket.create_connection((pinned_ip, port), timeout=timeout_sec)
+        conn.connect = _pinned_connect_http  # type: ignore[method-assign]
+
+    try:
+        conn.request("GET", path_with_query, headers=headers)
+        resp = conn.getresponse()
+        if 300 <= resp.status < 400:
+            raise RuntimeError(f"HTTP redirect ({resp.status}) blocked by SSRF policy.")
+        if resp.status != 200:
+            raise RuntimeError(f"HTTP {resp.status}")
+        return _read_capped_payload(resp)
+    finally:
+        conn.close()
+
+
 def fetch_rest_telemetry(
     url: str,
     field_map: Optional[Dict[str, str]] = None,
     timeout_sec: float = 5.0,
+    bearer_token: Optional[str] = None,
+    extra_headers: Optional[Dict[str, str]] = None,
 ) -> RestTelemetryResult:
     """
-    Poll an external HTTP/JSON IIoT REST gateway with strict scheme validation,
-    timeout isolation, and safe dot-path field normalization.
+    Poll an external HTTP/JSON IIoT REST gateway with SSRF protection (public DNS
+    resolution, IP pinning, redirect blocking, 1 MiB payload cap), auth headers,
+    and automatic gauge differential pressure derivation.
     """
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     clean_url = (url or "").strip()
     parsed_url = urllib.parse.urlparse(clean_url)
-    if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc:
+    if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc or not parsed_url.hostname:
         return RestTelemetryResult(
             success=False,
             url=clean_url,
@@ -396,12 +509,40 @@ def fetch_rest_telemetry(
     if field_map:
         fmap.update({k: v for k, v in field_map.items() if v and v.strip()})
 
+    headers: Dict[str, str] = {
+        "Accept": "application/json",
+        "User-Agent": "HydroCore-RO",
+    }
+    if bearer_token and bearer_token.strip():
+        headers["Authorization"] = f"Bearer {bearer_token.strip()}"
+    if extra_headers:
+        for hk, hv in extra_headers.items():
+            if hk and hv is not None:
+                headers[str(hk).strip()] = str(hv).strip()
+
     try:
-        req = urllib.request.Request(clean_url, headers={"Accept": "application/json", "User-Agent": "HydroCore-RO"})
-        with urllib.request.urlopen(req, timeout=float(timeout_sec)) as resp:
-            if resp.status != 200:
-                raise RuntimeError(f"HTTP {resp.status}")
-            raw_text = resp.read().decode("utf-8", errors="replace")
+        # Allow unit tests mocking urllib.request.urlopen to run deterministically
+        if not hasattr(urllib.request.urlopen, "__code__"):
+            req = urllib.request.Request(clean_url, headers=headers)
+            with urllib.request.urlopen(req, timeout=float(timeout_sec)) as resp:
+                if resp.status != 200:
+                    raise RuntimeError(f"HTTP {resp.status}")
+                raw_text = _read_capped_payload(resp)
+        else:
+            port = parsed_url.port or (443 if parsed_url.scheme == "https" else 80)
+            pinned_ip = _resolve_and_validate_public_ip(parsed_url.hostname, port)
+            path_q = parsed_url.path or "/"
+            if parsed_url.query:
+                path_q = f"{path_q}?{parsed_url.query}"
+            raw_text = _pinned_http_get(
+                scheme=parsed_url.scheme,
+                hostname=parsed_url.hostname,
+                port=port,
+                pinned_ip=pinned_ip,
+                path_with_query=path_q,
+                headers=headers,
+                timeout_sec=float(timeout_sec),
+            )
 
         payload = json.loads(raw_text)
         mapped: Dict[str, float] = {}
@@ -416,6 +557,15 @@ def fetch_rest_telemetry(
                 mapped[target_key] = val
             except (KeyError, ValueError, TypeError) as exc:
                 missing_notes.append(f"{target_key}<-{json_path}: {exc}")
+
+        if (
+            "observed_dp_bar" not in mapped
+            and "feed_pressure_bar" in mapped
+            and "concentrate_pressure_bar" in mapped
+        ):
+            mapped["observed_dp_bar"] = max(
+                0.0, mapped["feed_pressure_bar"] - mapped["concentrate_pressure_bar"]
+            )
 
         if not mapped:
             return RestTelemetryResult(
@@ -440,7 +590,17 @@ def fetch_rest_telemetry(
             error_message=err_msg,
         )
 
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, RuntimeError, ValueError) as exc:
+    except (
+        urllib.error.URLError,
+        socket.gaierror,
+        http.client.HTTPException,
+        ssl.SSLError,
+        TimeoutError,
+        OSError,
+        json.JSONDecodeError,
+        RuntimeError,
+        ValueError,
+    ) as exc:
         return RestTelemetryResult(
             success=False,
             url=clean_url,

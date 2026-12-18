@@ -190,6 +190,56 @@ def get_global_css() -> str:
         color: {t.crimson};
         border-color: {t.crimson_border};
       }}
+      .hc-quickstart-bar {{
+        background: {t.bg_surface};
+        border: 1px solid {t.border_hairline};
+        border-left: 3.5px solid {t.accent_primary};
+        border-radius: {t.radius_md};
+        padding: 9px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 14px;
+        box-sizing: border-box;
+      }}
+      .hc-qs-text {{
+        font-size: 0.84rem;
+        color: {t.ink_secondary};
+        line-height: 1.35;
+      }}
+      .hc-qs-links {{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }}
+      .hc-qs-link {{
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: {t.accent_primary} !important;
+        text-decoration: none;
+        padding: 3px 8px;
+        border-radius: {t.radius_sm};
+        background: {t.accent_soft};
+        border: 1px solid {t.border_strong};
+      }}
+      .hc-qs-link:hover {{
+        filter: brightness(0.96);
+        text-decoration: none;
+      }}
+      .element-container:has(.hc-qs-anchor),
+      [data-testid="stElementContainer"]:has(.hc-qs-anchor) {{
+        display: none !important;
+      }}
+      .element-container:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"],
+      [data-testid="stElementContainer"]:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] {{
+        align-items: center !important;
+        margin-bottom: 10px;
+      }}
+      [data-testid="stMarkdownContainer"]:has(.hc-quickstart-bar) {{
+        margin-bottom: 0 !important;
+      }}
       div[data-testid="stRadio"]:not(:has(> div[role="radiogroup"] > label:nth-child(6))) > div[role="radiogroup"] {{
         gap: 6px;
         width: fit-content;

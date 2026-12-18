@@ -4,12 +4,16 @@ from engines.fluid_mechanics import simulate_ro_skid
 from engines.models import (
     FeedWaterChemistry,
     MembraneSpec,
+    MineralScalingIndicator,
     NodeState,
     OperatingSetpoints,
+    PumpCurveSpec,
     ScalingAssessment,
     SimulationResult,
     SimulationWarning,
     SkidConfiguration,
+    StageSpec,
+    StageSummary,
     StreamSummary,
 )
 from engines.presets import (
@@ -22,10 +26,12 @@ from engines.presets import (
 from engines.thermodynamics import (
     compute_dynamic_viscosity,
     compute_lsi,
+    compute_multi_mineral_scaling,
     compute_osmotic_pressure_bar,
     compute_solute_diffusivity,
     compute_temperature_correction_factors,
     compute_water_density,
+    solve_carbonate_equilibrium_ph,
     speciate_feed_water,
 )
 from engines.calibration import (
@@ -38,6 +44,7 @@ from engines.calibration import (
 from engines.economics import (
     ChemicalDosingConfig,
     EconomicSummary,
+    LifecycleCapexConfig,
     UtilityTariffConfig,
     evaluate_economics,
 )
@@ -63,6 +70,12 @@ from engines.sweeps import (
 __all__ = [
     "FeedWaterChemistry",
     "MembraneSpec",
+    "StageSpec",
+    "PumpCurveSpec",
+    "StageSummary",
+    "MineralScalingIndicator",
+    "compute_multi_mineral_scaling",
+    "solve_carbonate_equilibrium_ph",
     "SkidConfiguration",
     "OperatingSetpoints",
     "NodeState",
@@ -86,6 +99,7 @@ __all__ = [
     "UtilityTariffConfig",
     "ChemicalDosingConfig",
     "EconomicSummary",
+    "LifecycleCapexConfig",
     "evaluate_economics",
     "OptimizationConstraints",
     "OptimizationResult",

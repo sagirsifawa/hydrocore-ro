@@ -14,6 +14,7 @@ from scipy.optimize import brentq
 from engines.economics import (
     ChemicalDosingConfig,
     EconomicSummary,
+    LifecycleCapexConfig,
     UtilityTariffConfig,
     evaluate_economics,
 )
@@ -56,6 +57,8 @@ def sweep_feed_pressure(
             fouling_factor=base_setpoints.fouling_factor,
             sub_nodes_per_element=base_setpoints.sub_nodes_per_element,
             salt_passage_factor=base_setpoints.salt_passage_factor,
+            suction_pressure_bar=base_setpoints.suction_pressure_bar,
+            concentrate_recycle_fraction=base_setpoints.concentrate_recycle_fraction,
         )
         res = simulate_ro_skid(feed_water, skid, sp)
         rows.append(
@@ -131,6 +134,8 @@ def sweep_feed_flow(
             fouling_factor=base_setpoints.fouling_factor,
             sub_nodes_per_element=base_setpoints.sub_nodes_per_element,
             salt_passage_factor=base_setpoints.salt_passage_factor,
+            suction_pressure_bar=base_setpoints.suction_pressure_bar,
+            concentrate_recycle_fraction=base_setpoints.concentrate_recycle_fraction,
         )
         res = simulate_ro_skid(feed_water, skid, sp)
         avg_re = float(np.mean([n.reynolds_number for n in res.nodes]))
@@ -157,6 +162,7 @@ def sweep_recovery_frontier(
     base_setpoints: OperatingSetpoints,
     utility: UtilityTariffConfig | None = None,
     chemical: ChemicalDosingConfig | None = None,
+    capex: LifecycleCapexConfig | None = None,
     target_permeate_flow_m3_hr: float | None = None,
     rec_min_pct: float = 40.0,
     rec_max_pct: float = 85.0,
@@ -196,6 +202,8 @@ def sweep_recovery_frontier(
                 fouling_factor=base_setpoints.fouling_factor,
                 sub_nodes_per_element=base_setpoints.sub_nodes_per_element,
                 salt_passage_factor=base_setpoints.salt_passage_factor,
+                suction_pressure_bar=base_setpoints.suction_pressure_bar,
+                concentrate_recycle_fraction=base_setpoints.concentrate_recycle_fraction,
             )
             return simulate_ro_skid(feed_water, skid, sp_i).permeate_stream.flow_m3_hr - qp_target
 
@@ -215,9 +223,11 @@ def sweep_recovery_frontier(
             fouling_factor=base_setpoints.fouling_factor,
             sub_nodes_per_element=base_setpoints.sub_nodes_per_element,
             salt_passage_factor=base_setpoints.salt_passage_factor,
+            suction_pressure_bar=base_setpoints.suction_pressure_bar,
+            concentrate_recycle_fraction=base_setpoints.concentrate_recycle_fraction,
         )
         res_sol = simulate_ro_skid(feed_water, skid, sp_sol)
-        econ_sol = evaluate_economics(res_sol, skid, util_cfg, chem_cfg)
+        econ_sol = evaluate_economics(res_sol, skid, util_cfg, chem_cfg, capex=capex)
 
         rows.append(
             {
@@ -228,6 +238,9 @@ def sweep_recovery_frontier(
                 "permeate_flow_m3_hr": res_sol.permeate_stream.flow_m3_hr,
                 "sec_kwh_m3": res_sol.sec_kwh_m3,
                 "unit_water_cost_per_m3": econ_sol.total_unit_cost_per_m3,
+                "pump_sec_kwh_m3": econ_sol.pump_sec_kwh_m3,
+                "total_plant_sec_kwh_m3": econ_sol.total_plant_sec_kwh_m3,
+                "lcow_per_m3": econ_sol.lcow_per_m3,
                 "tail_wall_lsi": res_sol.tail_wall_lsi.lsi,
                 "lsi_safe": res_sol.tail_wall_lsi.lsi <= lsi_lim,
                 "pressure_achievable": achievable,
@@ -255,11 +268,16 @@ def extract_axial_profile(sim_result: SimulationResult) -> List[Dict[str, Any]]:
 
 
 def serialize_simulation_summary(sim_result: SimulationResult) -> Dict[str, Any]:
-    """Flatten SimulationResult KPIs and stream summaries for CSV/JSON export."""
+    """Flatten SimulationResult KPIs, stage counts, and mineral indicators for CSV/JSON export."""
+    tail_m = sim_result.tail_wall_mineral_scaling
     return {
         "converged": sim_result.converged,
+        "stage_count": len(sim_result.stage_summaries),
         "feed_flow_m3_hr": sim_result.feed_stream.flow_m3_hr,
+        "mixed_feed_flow_m3_hr": sim_result.mixed_feed_flow_m3_hr,
+        "recycle_flow_m3_hr": sim_result.recycle_flow_m3_hr,
         "feed_pressure_bar": sim_result.feed_stream.pressure_bar,
+        "pump_differential_pressure_bar": sim_result.pump_differential_pressure_bar,
         "feed_tds_mg_L": sim_result.feed_stream.tds_mg_L,
         "feed_temp_c": sim_result.feed_stream.temperature_c,
         "permeate_flow_m3_hr": sim_result.permeate_stream.flow_m3_hr,
@@ -267,9 +285,11 @@ def serialize_simulation_summary(sim_result: SimulationResult) -> Dict[str, Any]
         "concentrate_flow_m3_hr": sim_result.concentrate_stream.flow_m3_hr,
         "concentrate_tds_mg_L": sim_result.concentrate_stream.tds_mg_L,
         "recovery_pct": sim_result.recovery_pct,
+        "array_pass_recovery_pct": sim_result.array_pass_recovery_pct,
         "salt_rejection_pct": sim_result.overall_salt_rejection_pct,
         "average_flux_lmh": sim_result.average_flux_lmh,
         "total_dp_bar": sim_result.total_dp_bar,
+        "peak_element_dp_bar": sim_result.peak_element_dp_bar,
         "tcf_water": sim_result.tcf_water,
         "tcf_salt": sim_result.tcf_salt,
         "electrical_power_kw": sim_result.electrical_power_kw,
@@ -277,13 +297,18 @@ def serialize_simulation_summary(sim_result: SimulationResult) -> Dict[str, Any]
         "feed_lsi": sim_result.feed_lsi.lsi,
         "concentrate_lsi": sim_result.concentrate_lsi.lsi,
         "tail_wall_lsi": sim_result.tail_wall_lsi.lsi,
+        "tail_sdsi": tail_m.calcite_sdsi if tail_m else sim_result.tail_wall_lsi.lsi,
+        "tail_gypsum_pct_sat": tail_m.gypsum_pct_saturation if tail_m else 0.0,
+        "tail_silica_pct_sat": tail_m.amorphous_silica_pct_saturation if tail_m else 0.0,
+        "tail_barite_pct_sat": tail_m.barite_pct_saturation if tail_m else 0.0,
+        "tail_celestite_pct_sat": tail_m.celestite_pct_saturation if tail_m else 0.0,
         "mass_balance_error_pct": sim_result.mass_balance_error_pct,
         "salt_balance_error_pct": sim_result.salt_balance_error_pct,
     }
 
 
 def serialize_economic_summary(econ: EconomicSummary) -> Dict[str, Any]:
-    """Flatten EconomicSummary for CSV/JSON export."""
+    """Flatten EconomicSummary (including SEC splits and LCOW) for CSV/JSON export."""
     return asdict(econ)
 
 
@@ -291,18 +316,25 @@ def serialize_optimization_summary(opt: OptimizationResult) -> Dict[str, Any]:
     """Flatten OptimizationResult comparison metrics for CSV/JSON export."""
     return {
         "feasible": opt.feasible,
+        "optimizer_success": opt.optimizer_success,
+        "optimizer_message": opt.optimizer_message,
+        "elapsed_ms": opt.elapsed_ms,
         "objective_mode": opt.objective_mode,
         "baseline_pressure_bar": opt.baseline_result.feed_stream.pressure_bar,
         "baseline_feed_flow_m3_hr": opt.baseline_result.feed_stream.flow_m3_hr,
         "baseline_permeate_m3_hr": opt.baseline_result.permeate_stream.flow_m3_hr,
         "baseline_sec_kwh_m3": opt.baseline_result.sec_kwh_m3,
         "baseline_unit_cost_per_m3": opt.baseline_economics.total_unit_cost_per_m3,
+        "baseline_lcow_per_m3": opt.baseline_economics.lcow_per_m3,
         "baseline_tail_lsi": opt.baseline_result.tail_wall_lsi.lsi,
         "optimal_pressure_bar": opt.optimal_setpoints.feed_pressure_bar,
         "optimal_feed_flow_m3_hr": opt.optimal_setpoints.feed_flow_m3_hr,
+        "optimal_interstage_boost_bar": opt.optimal_interstage_boost_bar,
         "optimal_permeate_m3_hr": opt.optimal_result.permeate_stream.flow_m3_hr,
         "optimal_sec_kwh_m3": opt.optimal_result.sec_kwh_m3,
+        "optimal_pump_sec_kwh_m3": opt.optimal_economics.pump_sec_kwh_m3,
         "optimal_unit_cost_per_m3": opt.optimal_economics.total_unit_cost_per_m3,
+        "optimal_lcow_per_m3": opt.optimal_economics.lcow_per_m3,
         "optimal_tail_lsi": opt.optimal_result.tail_wall_lsi.lsi,
         "sec_reduction_pct": opt.sec_reduction_pct,
         "unit_cost_reduction_pct": opt.unit_cost_reduction_pct,
