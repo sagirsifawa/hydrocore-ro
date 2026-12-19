@@ -27,6 +27,10 @@ Thumbs.db
 dist/
 build/
 *.egg-info/
+.coverage
+htmlcov/
+site/
 
-# Generated AI Context Snapshot
+# Generated Context Snapshot
+build_context.py
 HydroCore_Context.txt

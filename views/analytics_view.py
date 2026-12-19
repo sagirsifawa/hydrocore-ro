@@ -23,6 +23,7 @@ from engines.models import (
     StageSummary,
 )
 from engines.sweeps import (
+    APP_VERSION,
     extract_axial_profile,
     sweep_feed_flow,
     sweep_feed_pressure,
@@ -59,16 +60,16 @@ def _cached_sweeps(
         sp_obj,
         p_min_bar=max(4.0, sp_obj.feed_pressure_bar - 8.0),
         p_max_bar=min(skid_obj.membrane.max_operating_pressure_bar, sp_obj.feed_pressure_bar + 8.0),
-        n_points=15,
+        n_points=11,
     )
-    s_t = sweep_temperature(water_obj, skid_obj, sp_obj, 10.0, 45.0, 15)
+    s_t = sweep_temperature(water_obj, skid_obj, sp_obj, 10.0, 45.0, 11)
     s_q = sweep_feed_flow(
         water_obj,
         skid_obj,
         sp_obj,
         q_min_m3_hr=max(2.0, sp_obj.feed_flow_m3_hr * 0.45),
         q_max_m3_hr=max(12.0, sp_obj.feed_flow_m3_hr * 2.0),
-        n_points=15,
+        n_points=11,
     )
     fr = sweep_recovery_frontier(
         water_obj,
@@ -79,7 +80,7 @@ def _cached_sweeps(
         capex=capex_obj,
         rec_min_pct=40.0,
         rec_max_pct=85.0,
-        n_points=15,
+        n_points=11,
     )
     return s_p, s_t, s_q, {
         "points": fr.points,
@@ -170,6 +171,16 @@ def build_sensitivity_grid_figure(
 
     d_lines = ld1 + ld2 + [ld3]
     ax_d.legend(d_lines, [l.get_label() for l in d_lines], loc="upper left")
+    fig.text(
+        0.99,
+        0.006,
+        f"HydroCore-RO v{APP_VERSION} | github.com/sagirsifawa/hydrocore-ro",
+        ha="right",
+        va="bottom",
+        fontsize=7.2,
+        color=t.ink_muted,
+        alpha=0.85,
+    )
     return fig
 
 
@@ -203,6 +214,16 @@ def build_axial_profile_figure(axial_rows: List[Dict[str, Any]]) -> plt.Figure:
     ax2b.set_ylabel("Polarization Factor (beta)", color=t.series_crimson)
     ax2b.spines["top"].set_visible(False)
     ax2.legend(l3 + l4 + l5, [l.get_label() for l in (l3 + l4 + l5)], loc="upper left")
+    fig.text(
+        0.99,
+        0.006,
+        f"HydroCore-RO v{APP_VERSION} | github.com/sagirsifawa/hydrocore-ro",
+        ha="right",
+        va="bottom",
+        fontsize=7.2,
+        color=t.ink_muted,
+        alpha=0.85,
+    )
     return fig
 
 
@@ -241,8 +262,17 @@ def build_stage_breakdown_figure(stage_summaries: List[StageSummary]) -> plt.Fig
     ax2b.tick_params(axis="y", colors=t.series_amber)
     ax2b.spines["top"].set_visible(False)
     ax2.legend([b2] + l2, ["Average Flux (LMH)", "Stage dP (bar)"], loc="upper right")
-
-    fig.tight_layout()
+    fig.tight_layout(rect=(0.0, 0.04, 1.0, 1.0))
+    fig.text(
+        0.99,
+        0.006,
+        f"HydroCore-RO v{APP_VERSION} | github.com/sagirsifawa/hydrocore-ro",
+        ha="right",
+        va="bottom",
+        fontsize=7.2,
+        color=t.ink_muted,
+        alpha=0.85,
+    )
     return fig
 
 def _fig_to_png_bytes(fig: plt.Figure) -> bytes:

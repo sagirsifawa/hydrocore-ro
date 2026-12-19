@@ -20,7 +20,7 @@ from engines.optimization import (
     optimize_operating_point,
 )
 from engines.presets import SKID_LIBRARY
-from engines.sweeps import serialize_optimization_summary
+from engines.sweeps import build_export_provenance, serialize_optimization_summary
 
 
 def render_optimization_view(
@@ -305,7 +305,7 @@ def render_optimization_view(
     with b3:
         st.download_button(
             "Export Report (JSON)",
-            data=json.dumps(opt_flat, indent=2).encode("utf-8"),
+            data=json.dumps({"provenance": build_export_provenance(), **opt_flat}, indent=2).encode("utf-8"),
             file_name="hydrocore_ro_optimization.json",
             mime="application/json",
             use_container_width=True,

@@ -32,6 +32,7 @@ INSPECTABLE_MODULES: Dict[str, str] = {
     "views/telemetry_view.py — Telemetry & Historian Ingestion Hub": "views/telemetry_view.py",
     "views/code_vault_view.py — Equations & Code Inspector Vault": "views/code_vault_view.py",
     "main_app.py — Application Orchestrator": "main_app.py",
+    "benchmarks/run_benchmarks.py — External Reference Benchmark Runner": "benchmarks/run_benchmarks.py",
 }
 
 

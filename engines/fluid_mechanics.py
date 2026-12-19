@@ -507,7 +507,7 @@ def simulate_ro_skid(
             abs(c_rec_target[k] - c_rec_ions[k]) / max(c_rec_target[k], 1.0)
             for k in c_rec_ions
         )
-        if it > 0 and err_q < 1e-7 and err_c < 1e-7:
+        if it > 0 and err_q < 1e-6 and err_c < 1e-6:
             q_rec_s = q_rec_target
             c_rec_ions = c_rec_target
             q_mix_s = q_makeup_s + q_rec_s
@@ -518,7 +518,7 @@ def simulate_ro_skid(
             pass_res = _run_array_pass(q_mix_s, c_mix_ions, feed_water, skid, setpoints, feed_elec)
             break
 
-        omega = 0.65
+        omega = 0.85 if r_frac <= 0.55 else 0.65
         q_rec_s = (1.0 - omega) * q_rec_s + omega * q_rec_target
         c_rec_ions = {
             k: (1.0 - omega) * c_rec_ions[k] + omega * c_rec_target[k]

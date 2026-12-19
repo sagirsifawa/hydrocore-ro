@@ -191,16 +191,14 @@ def get_global_css() -> str:
         border-color: {t.crimson_border};
       }}
       .hc-quickstart-bar {{
-        background: {t.bg_surface};
-        border: 1px solid {t.border_hairline};
-        border-left: 3.5px solid {t.accent_primary};
-        border-radius: {t.radius_md};
-        padding: 9px 14px;
+        background: transparent;
+        border: none;
+        padding: 0;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 8px 14px;
+        gap: 8px 12px;
         box-sizing: border-box;
       }}
       .hc-qs-text {{
@@ -212,20 +210,22 @@ def get_global_css() -> str:
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
       }}
       .hc-qs-link {{
         font-size: 0.82rem;
         font-weight: 600;
         color: {t.accent_primary} !important;
         text-decoration: none;
-        padding: 3px 8px;
+        padding: 3px 9px;
         border-radius: {t.radius_sm};
         background: {t.accent_soft};
         border: 1px solid {t.border_strong};
       }}
       .hc-qs-link:hover {{
-        filter: brightness(0.96);
+        background: {t.bg_subtle};
+        border-color: {t.accent_primary};
+        color: {t.accent_hover} !important;
         text-decoration: none;
       }}
       .element-container:has(.hc-qs-anchor),
@@ -234,11 +234,68 @@ def get_global_css() -> str:
       }}
       .element-container:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"],
       [data-testid="stElementContainer"]:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] {{
+        background: {t.bg_surface};
+        border: 1px solid {t.border_hairline};
+        border-left: 3.5px solid {t.accent_primary};
+        border-radius: {t.radius_md};
+        padding: 10px 14px;
         align-items: center !important;
         margin-bottom: 10px;
+        gap: 10px 14px !important;
+        box-sizing: border-box;
+      }}
+      .element-container:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] > [data-testid="column"]:first-child,
+      [data-testid="stElementContainer"]:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] > [data-testid="column"]:first-child {{
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+      }}
+      .element-container:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] > [data-testid="column"]:last-child,
+      [data-testid="stElementContainer"]:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] > [data-testid="column"]:last-child {{
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 92px !important;
       }}
       [data-testid="stMarkdownContainer"]:has(.hc-quickstart-bar) {{
         margin-bottom: 0 !important;
+      }}
+      @media (max-width: 680px) {{
+        .element-container:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"],
+        [data-testid="stElementContainer"]:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] {{
+          flex-wrap: wrap !important;
+          padding: 11px 12px;
+          gap: 10px !important;
+        }}
+        .element-container:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] > [data-testid="column"]:first-child,
+        [data-testid="stElementContainer"]:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] > [data-testid="column"]:first-child,
+        .element-container:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] > [data-testid="column"]:last-child,
+        [data-testid="stElementContainer"]:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] > [data-testid="column"]:last-child {{
+          flex: 1 1 100% !important;
+          min-width: 100% !important;
+          width: 100% !important;
+        }}
+        .element-container:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] .stButton,
+        [data-testid="stElementContainer"]:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] .stButton,
+        .element-container:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] .stButton > button,
+        [data-testid="stElementContainer"]:has(.hc-qs-anchor) + [data-testid="stHorizontalBlock"] .stButton > button {{
+          width: 100% !important;
+        }}
+      }}
+      .hc-footer {{
+        margin-top: 20px;
+        padding: 10px 14px;
+        border-top: 1px solid {t.border_hairline};
+        color: {t.ink_muted};
+        font-size: 0.78rem;
+        line-height: 1.5;
+        text-align: center;
+      }}
+      .hc-footer a {{
+        color: {t.accent_primary} !important;
+        text-decoration: none;
+        font-weight: 600;
+      }}
+      .hc-footer a:hover {{
+        text-decoration: underline;
       }}
       div[data-testid="stRadio"]:not(:has(> div[role="radiogroup"] > label:nth-child(6))) > div[role="radiogroup"] {{
         gap: 6px;

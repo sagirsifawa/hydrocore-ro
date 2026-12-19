@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+{{ super() }}
+<meta name="author" content="Sagir Mansur Sifawa">
+<!-- Search Engine Verification Meta Tags (GSC / Bing) -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "HydroCore-RO",
+  "softwareVersion": "1.0.0",
+  "applicationCategory": "ScientificEngineeringApplication",
+  "operatingSystem": "Cross-platform (Windows, Linux, macOS, Streamlit Community Cloud)",
+  "programmingLanguage": "Python 3.11",
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://sagirsifawa.github.io/hydrocore-ro/",
+  "codeRepository": "https://github.com/sagirsifawa/hydrocore-ro",
+  "description": "Open-source industrial Brackish Water Reverse Osmosis process simulation, multi-mineral thermodynamic scaling, auto-calibration, and constrained multi-variable optimization platform.",
+  "author": {
+    "@type": "Person",
+    "name": "Sagir Mansur Sifawa",
+    "identifier": "https://orcid.org/0009-0001-8515-6092",
+    "email": "sagir.sifawamansur@gmail.com",
+    "sameAs": [
+      "https://orcid.org/0009-0001-8515-6092",
+      "https://www.linkedin.com/in/sagir-mansur-sifawa/",
+      "https://github.com/sagirsifawa"
+    ],
+    "affiliation": {
+      "@type": "CollegeOrUniversity",
+      "name": "Nile University of Nigeria, Abuja"
+    }
+  }
+}
+</script>
+{% endblock %}

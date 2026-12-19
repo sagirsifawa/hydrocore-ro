@@ -203,7 +203,7 @@ def render_pfd_svg(
     n_stg = max(1, len(stages))
     stg_w = 186
     stg_gap = 64
-    x_stg0 = 408
+    x_stg0 = 426
     desktop_stages_svg = []
     for idx, stg in enumerate(stages):
         x_s = x_stg0 + idx * (stg_w + stg_gap)
@@ -250,7 +250,7 @@ def render_pfd_svg(
     mix_desktop_svg = ""
     if has_recycle:
         x_tee_c = x_last_end + 32
-        x_tee_f = 176
+        x_tee_f = 196
         recycle_desktop_svg = (
             f'<circle cx="{x_tee_c}" cy="226" r="4" fill="{lsi_fg}"/>'
             f'<path d="M {x_tee_c} 226 L {x_tee_c} 316 L {x_tee_f} 316 L {x_tee_f} 168" fill="none" stroke="{t.series_indigo}" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arrIndigo)"/>'
@@ -258,8 +258,8 @@ def render_pfd_svg(
             f'<text x="{(x_tee_f + x_tee_c) // 2}" y="318" text-anchor="middle" font-size="10" font-weight="700" fill="{t.series_indigo}">BRINE RECYCLE: {sim.recycle_flow_m3_hr:.2f} m3/hr -&gt; Mix {sim.mixed_feed_flow_m3_hr:.2f} m3/hr</text>'
         )
         mix_desktop_svg = (
-            f'<circle cx="{x_tee_f}" cy="154" r="10" fill="{t.accent_soft}" stroke="{t.series_indigo}" stroke-width="1.6"/>'
-            f'<text x="{x_tee_f}" y="136" text-anchor="middle" font-size="9.5" font-weight="600" fill="{t.series_indigo}">Mix: {sim.mixed_feed_tds_mg_L:.0f} mg/L</text>'
+            f'<circle cx="{x_tee_f}" cy="154" r="9" fill="{t.accent_soft}" stroke="{t.series_indigo}" stroke-width="1.6"/>'
+            f'<text x="{x_tee_f}" y="135" text-anchor="middle" font-size="9.5" font-weight="700" fill="{t.series_indigo}">Mix: {sim.mixed_feed_tds_mg_L:.0f} mg/L</text>'
         )
 
     # Mobile dynamic vertical layout
@@ -282,18 +282,20 @@ def render_pfd_svg(
 
     mob_parts.extend(
         [
-            f'<line x1="150" y1="{y_cur}" x2="150" y2="{y_cur + 46}" stroke="{t.accent_primary}" stroke-width="2.5" marker-end="url(#mArrBlue)"/>',
-            f'<rect x="192" y="{y_cur + 8}" width="168" height="32" rx="8" fill="{t.bg_subtle}" stroke="{chem_stroke}" stroke-width="1.2"/>',
-            f'<text x="276" y="{y_cur + 28}" text-anchor="middle" font-size="10" font-weight="600" fill="{chem_stroke}">{escape(chem_txt)}</text>',
-            f'<circle cx="150" cy="{y_cur + 78}" r="28" fill="{t.accent_soft}" stroke="{t.accent_primary}" stroke-width="2"/>',
-            f'<polygon points="141,{y_cur + 65} 167,{y_cur + 78} 141,{y_cur + 91}" fill="{t.accent_primary}"/>',
-            f'<rect x="192" y="{y_cur + 52}" width="168" height="22" rx="6" fill="{pump_badge_bg}" stroke="{pump_badge_fg}" stroke-width="1"/>',
-            f'<text x="276" y="{y_cur + 67}" text-anchor="middle" font-size="9.5" font-weight="700" fill="{pump_badge_fg}">{pump_mode_txt}</text>',
-            f'<text x="276" y="{y_cur + 90}" text-anchor="middle" font-size="11" font-weight="600" fill="{t.ink_primary}">{sim.feed_stream.pressure_bar:.2f} bar | {active_pump_kw:.2f} kW</text>',
-            f'<text x="276" y="{y_cur + 106}" text-anchor="middle" font-size="10.5" fill="{t.ink_muted}">SEC: {active_pump_sec:.2f} kWh/m3</text>',
+            f'<path d="M 190 {y_cur} L 190 {y_cur + 12} L 150 {y_cur + 12} L 150 {y_cur + 46}" fill="none" stroke="{t.accent_primary}" stroke-width="2.5" marker-end="url(#mArrBlue)"/>',
+            f'<rect x="194" y="{y_cur + 16}" width="166" height="30" rx="8" fill="{t.bg_subtle}" stroke="{chem_stroke}" stroke-width="1.2"/>',
+            f'<text x="277" y="{y_cur + 35}" text-anchor="middle" font-size="10" font-weight="600" fill="{chem_stroke}">{escape(chem_txt)}</text>',
+            f'<line x1="150" y1="{y_cur + 31}" x2="194" y2="{y_cur + 31}" stroke="{chem_stroke}" stroke-width="1.5" stroke-dasharray="4 3"/>',
+            f'<circle cx="150" cy="{y_cur + 80}" r="28" fill="{t.accent_soft}" stroke="{t.accent_primary}" stroke-width="2"/>',
+            f'<polygon points="141,{y_cur + 67} 167,{y_cur + 80} 141,{y_cur + 93}" fill="{t.accent_primary}"/>',
+            f'<rect x="194" y="{y_cur + 54}" width="166" height="22" rx="6" fill="{pump_badge_bg}" stroke="{pump_badge_fg}" stroke-width="1"/>',
+            f'<text x="277" y="{y_cur + 69}" text-anchor="middle" font-size="9.5" font-weight="700" fill="{pump_badge_fg}">{pump_mode_txt}</text>',
+            f'<text x="277" y="{y_cur + 92}" text-anchor="middle" font-size="11" font-weight="600" fill="{t.ink_primary}">{sim.feed_stream.pressure_bar:.2f} bar | {active_pump_kw:.2f} kW</text>',
+            f'<text x="277" y="{y_cur + 108}" text-anchor="middle" font-size="10.5" fill="{t.ink_muted}">SEC: {active_pump_sec:.2f} kWh/m3</text>',
+            f'<path d="M 150 {y_cur + 108} L 150 {y_cur + 122} L 190 {y_cur + 122} L 190 {y_cur + 128}" fill="none" stroke="{t.accent_primary}" stroke-width="2.5"/>',
         ]
     )
-    y_cur += 108
+    y_cur += 128
 
     for idx, stg in enumerate(stages):
         if idx > 0 and stg.interstage_boost_bar > 0.0:
@@ -363,28 +365,28 @@ def render_pfd_svg(
           </marker>
         </defs>
 
-        <rect x="18" y="106" width="134" height="96" rx="10" fill="{t.bg_elevated}" stroke="{t.border_strong}" stroke-width="1.6"/>
-        <text x="85" y="129" text-anchor="middle" font-size="11.5" font-weight="700" fill="{t.ink_primary}">MAKEUP FEED</text>
-        <text x="85" y="150" text-anchor="middle" font-size="11.5" font-weight="600" fill="{t.accent_primary}">{sim.feed_stream.flow_m3_hr:.2f} m3/hr</text>
-        <text x="85" y="168" text-anchor="middle" font-size="10.5" fill="{t.ink_secondary}">TDS: {sim.feed_stream.tds_mg_L:.0f} mg/L</text>
-        <text x="85" y="185" text-anchor="middle" font-size="10" fill="{t.ink_muted}">T={sim.feed_stream.temperature_c:.1f} C | pH {sim.feed_lsi.ph_actual:.2f}</text>
+        <rect x="16" y="106" width="128" height="96" rx="10" fill="{t.bg_elevated}" stroke="{t.border_strong}" stroke-width="1.6"/>
+        <text x="80" y="129" text-anchor="middle" font-size="11.5" font-weight="700" fill="{t.ink_primary}">MAKEUP FEED</text>
+        <text x="80" y="150" text-anchor="middle" font-size="11.5" font-weight="600" fill="{t.accent_primary}">{sim.feed_stream.flow_m3_hr:.2f} m3/hr</text>
+        <text x="80" y="168" text-anchor="middle" font-size="10.5" fill="{t.ink_secondary}">TDS: {sim.feed_stream.tds_mg_L:.0f} mg/L</text>
+        <text x="80" y="185" text-anchor="middle" font-size="10" fill="{t.ink_muted}">T={sim.feed_stream.temperature_c:.1f} C | pH {sim.feed_lsi.ph_actual:.2f}</text>
 
-        <line x1="152" y1="154" x2="236" y2="154" stroke="{t.accent_primary}" stroke-width="2.8" marker-end="url(#arrBlue)"/>
+        <line x1="144" y1="154" x2="274" y2="154" stroke="{t.accent_primary}" stroke-width="2.8" marker-end="url(#arrBlue)"/>
         {mix_desktop_svg}
 
-        <rect x="156" y="24" width="144" height="42" rx="8" fill="{t.bg_subtle}" stroke="{chem_stroke}" stroke-width="1.3"/>
-        <text x="228" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="{t.ink_primary}">CHEMICAL DOSING</text>
-        <text x="228" y="57" text-anchor="middle" font-size="9.5" fill="{chem_stroke}">{escape(chem_txt)}</text>
-        <line x1="228" y1="66" x2="228" y2="148" stroke="{chem_stroke}" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <rect x="218" y="24" width="144" height="42" rx="8" fill="{t.bg_subtle}" stroke="{chem_stroke}" stroke-width="1.3"/>
+        <text x="290" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="{t.ink_primary}">CHEMICAL DOSING</text>
+        <text x="290" y="57" text-anchor="middle" font-size="9.5" fill="{chem_stroke}">{escape(chem_txt)}</text>
+        <line x1="258" y1="66" x2="258" y2="148" stroke="{chem_stroke}" stroke-width="1.5" stroke-dasharray="4 3"/>
 
-        <circle cx="280" cy="154" r="36" fill="{t.accent_soft}" stroke="{t.accent_primary}" stroke-width="2"/>
-        <polygon points="268,139 300,154 268,169" fill="{t.accent_primary}"/>
-        <rect x="230" y="198" width="100" height="22" rx="6" fill="{pump_badge_bg}" stroke="{pump_badge_fg}" stroke-width="1"/>
-        <text x="280" y="213" text-anchor="middle" font-size="9.5" font-weight="700" fill="{pump_badge_fg}">{pump_mode_txt}</text>
-        <text x="280" y="236" text-anchor="middle" font-size="10.5" font-weight="600" fill="{t.ink_primary}">{sim.feed_stream.pressure_bar:.2f} bar | {active_pump_kw:.2f} kW</text>
-        <text x="280" y="252" text-anchor="middle" font-size="9.5" fill="{t.ink_muted}">SEC: {active_pump_sec:.2f} kWh/m3</text>
+        <circle cx="316" cy="154" r="36" fill="{t.accent_soft}" stroke="{t.accent_primary}" stroke-width="2"/>
+        <polygon points="304,139 336,154 304,169" fill="{t.accent_primary}"/>
+        <rect x="266" y="198" width="100" height="22" rx="6" fill="{pump_badge_bg}" stroke="{pump_badge_fg}" stroke-width="1"/>
+        <text x="316" y="213" text-anchor="middle" font-size="9.5" font-weight="700" fill="{pump_badge_fg}">{pump_mode_txt}</text>
+        <text x="316" y="236" text-anchor="middle" font-size="10.5" font-weight="600" fill="{t.ink_primary}">{sim.feed_stream.pressure_bar:.2f} bar | {active_pump_kw:.2f} kW</text>
+        <text x="316" y="252" text-anchor="middle" font-size="9.5" fill="{t.ink_muted}">SEC: {active_pump_sec:.2f} kWh/m3</text>
 
-        <line x1="316" y1="154" x2="{x_stg0 - 6}" y2="154" stroke="{t.accent_primary}" stroke-width="2.8" marker-end="url(#arrBlue)"/>
+        <line x1="352" y1="154" x2="{x_stg0 - 6}" y2="154" stroke="{t.accent_primary}" stroke-width="2.8" marker-end="url(#arrBlue)"/>
 
         {"".join(desktop_stages_svg)}
         {perm_bus_svg}

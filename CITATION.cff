@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "HydroCore-RO: Process Simulation and Multi-Variable Optimization of an Industrial Brackish Water Reverse Osmosis System"
+message: "If you use HydroCore-RO in academic research, plant modeling, or publications, please cite this software using the metadata below."
+type: software
+version: "1.0.0"
+date-released: "2026-12-18"
+license: MIT
+repository-code: "https://github.com/sagirsifawa/hydrocore-ro"
+url: "https://sagirsifawa.github.io/hydrocore-ro/"
+authors:
+  - family-names: Sifawa
+    given-names: Sagir Mansur
+    orcid: "https://orcid.org/0009-0001-8515-6092"
+    email: "sagir.sifawamansur@gmail.com"
+    affiliation: "Department of Chemical Engineering, Nile University of Nigeria, Abuja"
+keywords:
+  - reverse osmosis
+  - brackish water desalination
+  - chemical engineering
+  - multi-variable optimization
+  - langelier saturation index
+  - concentration polarization
+  - streamlit
+abstract: >-
+  HydroCore-RO is an open-source industrial brackish water reverse osmosis
+  process simulation, multi-mineral scaling, auto-calibration, and constrained
+  multi-variable optimization platform built in Python and Streamlit.
+# Note: Populate `doi:` below once the v1.0.0 GitHub release is archived on Zenodo.

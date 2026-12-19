@@ -57,6 +57,9 @@ from engines.optimization import (
 )
 from engines.sweeps import (
     RecoveryFrontierResult,
+    APP_VERSION as __version__,
+    PROJECT_METADATA,
+    build_export_provenance,
     extract_axial_profile,
     serialize_economic_summary,
     serialize_optimization_summary,
@@ -112,6 +115,9 @@ __all__ = [
     "auto_calibrate_plant",
     "run_membrane_diagnostics",
     "RecoveryFrontierResult",
+    "__version__",
+    "PROJECT_METADATA",
+    "build_export_provenance",
     "sweep_feed_pressure",
     "sweep_temperature",
     "sweep_feed_flow",

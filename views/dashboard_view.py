@@ -16,7 +16,11 @@ import streamlit as st
 from engines.economics import ChemicalDosingConfig, EconomicSummary, UtilityTariffConfig
 from engines.models import SimulationResult, SkidConfiguration
 from engines.presets import WATER_PRESETS
-from engines.sweeps import serialize_economic_summary, serialize_simulation_summary
+from engines.sweeps import (
+    build_export_provenance,
+    serialize_economic_summary,
+    serialize_simulation_summary,
+)
 from engines.thermodynamics import (
     compute_dynamic_viscosity,
     compute_osmotic_pressure_bar,
@@ -226,7 +230,11 @@ def render_dashboard_view(
         **serialize_economic_summary(econ),
     }
     csv_bytes = pd.DataFrame([flat_export]).to_csv(index=False).encode("utf-8")
-    json_bytes = json.dumps(flat_export, indent=2).encode("utf-8")
+    json_payload = {
+        "provenance": build_export_provenance(),
+        **flat_export,
+    }
+    json_bytes = json.dumps(json_payload, indent=2).encode("utf-8")
     with col_csv:
         st.download_button(
             "Export CSV",

@@ -1,0 +1,135 @@
+:root {
+  --md-primary-fg-color: #0E5A8A;
+  --md-primary-fg-color--light: #E6F1F8;
+  --md-primary-fg-color--dark: #0B4A72;
+  --md-accent-fg-color: #0F766E;
+
+  /* Centralized docs state tokens */
+  --hc-brand-hover: #094166;
+  --hc-brand-deep: #083B5C;
+  --hc-on-primary: #FFFFFF;
+  --hc-slate-accent: #60A5FA;
+  --hc-slate-bright: #93C5FD;
+  --hc-slate-focus: #38BDF8;
+  --hc-slate-btn-hover-bg: rgba(14, 90, 138, 0.35);
+  --hc-light-nav-hover-bg: rgba(14, 90, 138, 0.07);
+  --hc-slate-nav-hover-bg: rgba(96, 165, 250, 0.10);
+}
+
+.arithmatex {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
+/* Crisp hover darkening with pure contrast (zero color-swap, zero washed-out opacity/filter) */
+[data-md-color-scheme="default"] {
+  --md-typeset-a-color: var(--md-primary-fg-color);
+  --hc-btn-text: var(--md-primary-fg-color);
+  --hc-btn-border: var(--md-primary-fg-color);
+  --hc-btn-hover-text: var(--hc-brand-hover);
+  --hc-btn-hover-border: var(--hc-brand-hover);
+  --hc-btn-hover-bg: var(--md-primary-fg-color--light);
+  --hc-primary-hover-border: var(--hc-brand-hover);
+  --hc-link-hover: var(--hc-brand-deep);
+  --hc-nav-hover-bg: var(--hc-light-nav-hover-bg);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: var(--hc-slate-accent);
+  --hc-btn-text: var(--hc-slate-bright);
+  --hc-btn-border: var(--hc-slate-accent);
+  --hc-btn-hover-text: var(--hc-on-primary);
+  --hc-btn-hover-border: var(--hc-slate-bright);
+  --hc-btn-hover-bg: var(--hc-slate-btn-hover-bg);
+  --hc-primary-hover-border: var(--hc-slate-focus);
+  --hc-link-hover: var(--hc-slate-bright);
+  --hc-nav-hover-bg: var(--hc-slate-nav-hover-bg);
+}
+
+.md-typeset .md-button {
+  color: var(--hc-btn-text);
+  border-color: var(--hc-btn-border);
+  background-color: var(--md-default-bg-color);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.md-typeset .md-button:hover,
+.md-typeset .md-button:focus {
+  color: var(--hc-btn-hover-text);
+  border-color: var(--hc-btn-hover-border);
+  background-color: var(--hc-btn-hover-bg);
+}
+
+.md-typeset .md-button--primary {
+  background-color: var(--md-primary-fg-color);
+  border-color: var(--md-primary-fg-color);
+  color: var(--hc-on-primary);
+}
+
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus {
+  background-color: var(--hc-brand-hover);
+  border-color: var(--hc-primary-hover-border);
+  color: var(--hc-on-primary);
+}
+
+/* Content links, TOC, and Sidebar Nav: preserve hue, darken cleanly without teal swap */
+.md-typeset a:not(.md-button):hover,
+.md-typeset a:not(.md-button):focus,
+.md-typeset .headerlink:hover,
+.md-typeset .headerlink:focus {
+  color: var(--hc-link-hover);
+}
+
+.md-nav__link[for]:hover,
+.md-nav__link[for]:focus,
+.md-nav__link[href]:hover,
+.md-nav__link[href]:focus,
+.md-nav--primary .md-nav__item--active > .md-nav__link:hover,
+.md-nav--primary .md-nav__item--active > .md-nav__link:focus {
+  color: var(--hc-link-hover);
+  background-color: var(--hc-nav-hover-bg);
+}
+
+[data-md-color-scheme="default"] .md-nav__link--active,
+[data-md-color-scheme="default"] .md-nav__item--active > .md-nav__link {
+  color: var(--md-primary-fg-color);
+  font-weight: 600;
+}
+
+.md-tabs__link:hover,
+.md-tabs__link:focus {
+  color: var(--hc-on-primary);
+}
+
+/* Overview CTA container: side-by-side on desktop/tablet, equal-width gapped stack on smartphones */
+.hc-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 0.9rem 0 1.25rem 0;
+}
+
+.hc-cta-row p {
+  display: contents;
+  margin: 0;
+}
+
+.hc-cta-row .md-button {
+  margin: 0;
+}
+
+@media (max-width: 576px) {
+  .hc-cta-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .hc-cta-row .md-button {
+    width: 100%;
+    text-align: center;
+  }
+}

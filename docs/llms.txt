@@ -1,0 +1,29 @@
+# HydroCore-RO
+
+> Open-source industrial Brackish Water Reverse Osmosis (BWRO) process simulation, multi-mineral thermodynamic scaling, floor auto-calibration, and constrained multi-variable optimization platform built in Python 3.11 and Streamlit.
+
+- Version: `1.0.0` (MIT License)
+- Author: Sagir Mansur Sifawa (ORCID: https://orcid.org/0009-0001-8515-6092)
+- Academic Origin: Department of Chemical Engineering, Nile University of Nigeria, Abuja
+- Repository: https://github.com/sagirsifawa/hydrocore-ro
+- Documentation Hub: https://sagirsifawa.github.io/hydrocore-ro/
+
+## Getting Started
+- [Overview](https://sagirsifawa.github.io/hydrocore-ro/): Problem scope, 30-second tour, and platform architecture.
+- [Day-1 5-Minute Quickstart](https://sagirsifawa.github.io/hydrocore-ro/getting-started/quickstart/): Preset selection, live PFD reading, constrained optimization, and antiscalant scaling resolution.
+- [Installation & Deployment](https://sagirsifawa.github.io/hydrocore-ro/getting-started/installation/): Local `python -m` venv setup, `pytest` verification, and Streamlit Community Cloud configuration.
+
+## User Guide
+- [Plant Configuration & Skid Architecture](https://sagirsifawa.github.io/hydrocore-ro/user-guide/configuration/): Feed chemistry, optional trace ions (`Mg2+`, `SO4^2-`, `SiO2`, `Ba2+`, `Sr2+`), 1-3 stage hybrid builder, pump curves, brine recycle, utility tariffs, VFD, antiscalant, and LCOW CAPEX.
+- [Six Application Workspaces](https://sagirsifawa.github.io/hydrocore-ro/user-guide/workspaces/): Dispatch & PFD, Optimization & Skids, Analytics & Sensitivity, Scaling/Calibration/CIP, Telemetry & Historian Hub, and Equations & Code Vault.
+
+## Tutorials
+- [Tutorial 1: Sagir Borehole & VFD Savings](https://sagirsifawa.github.io/hydrocore-ro/tutorials/sagir-vfd-savings/): Baseline evaluation and fixed-speed valve throttling waste quantification.
+- [Tutorial 2: Multi-Stage Recycle & Antiscalant](https://sagirsifawa.github.io/hydrocore-ro/tutorials/multistage-recycle/): Designing a 2:1 tapered brackish array with concentrate recycle and scaling control.
+- [Tutorial 3: Auto-Calibration from CSV Logs](https://sagirsifawa.github.io/hydrocore-ro/tutorials/auto-calibration-csv/): Inferring fouling factor (`FF`) and salt passage factor (`SPF`) with 95% confidence bounds and ASTM D4516 CIP diagnostics.
+
+## Scientific Reference & Governance
+- [Governing Equations & Boundaries](https://sagirsifawa.github.io/hydrocore-ro/reference/equations/): Solution-Diffusion + Film Theory, Da Costa mass transfer, Schock & Miquel pressure drop, Plummer & Busenberg carbonate equilibrium, sulfate ion pairing, `LSI`, `S&DSI`, and `LCOW`.
+- [External Benchmarks & Validation](https://sagirsifawa.github.io/hydrocore-ro/reference/benchmarks/): Parity checks against BW30-400 datasheet, 2:1 BWRO literature, 40 °C thermal-RO envelopes, and PHREEQC `phreeqc.dat`.
+- [Headless Python Engine API](https://sagirsifawa.github.io/hydrocore-ro/reference/python-api/): Python usage examples for `simulate_ro_skid`, `optimize_operating_point`, and `auto_calibrate_plant`.
+- [Governance, Citation & Security](https://sagirsifawa.github.io/hydrocore-ro/about/governance/): Author attribution, MIT License, `CITATION.cff`, and SSRF security policy.

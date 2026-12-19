@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hydrocore-ro"
+version = "1.0.0"
+description = "Industrial Brackish Water Reverse Osmosis Process Simulation, Telemetry & Multi-Variable Optimization Platform"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "Sagir Mansur Sifawa", email = "sagir.sifawamansur@gmail.com" },
+]
+keywords = [
+    "reverse-osmosis",
+    "desalination",
+    "chemical-engineering",
+    "process-simulation",
+    "optimization",
+    "water-chemistry",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Manufacturing",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Chemistry",
+]
+dependencies = [
+    "numpy>=1.26.0,<2.0",
+    "scipy>=1.13.0,<2.0",
+    "pandas>=2.2.0,<3.0",
+]
+
+[project.optional-dependencies]
+ui = [
+    "streamlit>=1.35.0,<2.0",
+    "matplotlib>=3.8.0,<4.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.urls]
+Homepage = "https://sagirsifawa.github.io/hydrocore-ro/"
+Documentation = "https://sagirsifawa.github.io/hydrocore-ro/"
+Repository = "https://github.com/sagirsifawa/hydrocore-ro"
+Issues = "https://github.com/sagirsifawa/hydrocore-ro/issues"
+Discussions = "https://github.com/sagirsifawa/hydrocore-ro/discussions"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["engines*", "adapters*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py", "verify_*.py"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = [
+    "ignore:.*deprecated - use.*:DeprecationWarning:matplotlib.*",
+]

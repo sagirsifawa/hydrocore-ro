@@ -5,6 +5,8 @@ for Phase 3 visualization and thesis validation exports.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Optional
 
@@ -27,6 +29,33 @@ from engines.models import (
 )
 from engines.optimization import OptimizationResult
 from engines.thermodynamics import compute_osmotic_pressure_bar, speciate_feed_water
+
+APP_VERSION: str = "1.0.0"
+
+PROJECT_METADATA: Dict[str, str] = {
+    "software": "HydroCore-RO",
+    "version": APP_VERSION,
+    "author": "Sagir Mansur Sifawa",
+    "orcid": "0009-0001-8515-6092",
+    "orcid_url": "https://orcid.org/0009-0001-8515-6092",
+    "affiliation": "Department of Chemical Engineering, Nile University of Nigeria, Abuja",
+    "license": "MIT",
+    "repository": "https://github.com/sagirsifawa/hydrocore-ro",
+    "docs_url": "https://sagirsifawa.github.io/hydrocore-ro/",
+}
+
+
+def build_export_provenance() -> Dict[str, str]:
+    """Return dynamic UTC export provenance metadata for JSON serialization."""
+    return {
+        "software": PROJECT_METADATA["software"],
+        "version": PROJECT_METADATA["version"],
+        "author": PROJECT_METADATA["author"],
+        "orcid": PROJECT_METADATA["orcid"],
+        "license": PROJECT_METADATA["license"],
+        "repository": PROJECT_METADATA["repository"],
+        "exported_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
 
 
 @dataclass(frozen=True)
@@ -190,6 +219,7 @@ def sweep_recovery_frontier(
     p_hi = skid.membrane.max_operating_pressure_bar
 
     rows: List[Dict[str, Any]] = []
+    prev_p_req: Optional[float] = None
     for rec_pct in np.linspace(rec_min_pct, rec_max_pct, n_points):
         y_frac = float(rec_pct) / 100.0
         q_f = qp_target / y_frac
@@ -207,14 +237,35 @@ def sweep_recovery_frontier(
             )
             return simulate_ro_skid(feed_water, skid, sp_i).permeate_stream.flow_m3_hr - qp_target
 
-        f_lo = _qp_err(p_lo)
-        f_hi = _qp_err(p_hi)
-        if f_lo <= 0.0 <= f_hi:
-            p_req = float(brentq(_qp_err, p_lo, p_hi, xtol=1e-4, maxiter=50))
-            achievable = True
+        if prev_p_req is not None:
+            b_lo = max(p_lo, prev_p_req - 2.0)
+            b_hi = min(p_hi, prev_p_req + 5.0)
+            f_blo = _qp_err(b_lo)
+            f_bhi = _qp_err(b_hi)
+            if f_blo <= 0.0 <= f_bhi:
+                p_req = float(brentq(_qp_err, b_lo, b_hi, xtol=5e-3, maxiter=35))
+                achievable = True
+                prev_p_req = p_req
+            else:
+                f_lo = _qp_err(p_lo) if b_lo > p_lo else f_blo
+                f_hi = _qp_err(p_hi) if b_hi < p_hi else f_bhi
+                if f_lo <= 0.0 <= f_hi:
+                    p_req = float(brentq(_qp_err, p_lo, p_hi, xtol=5e-3, maxiter=40))
+                    achievable = True
+                    prev_p_req = p_req
+                else:
+                    p_req = p_hi if f_hi < 0.0 else p_lo
+                    achievable = False
         else:
-            p_req = p_hi if f_hi < 0.0 else p_lo
-            achievable = False
+            f_lo = _qp_err(p_lo)
+            f_hi = _qp_err(p_hi)
+            if f_lo <= 0.0 <= f_hi:
+                p_req = float(brentq(_qp_err, p_lo, p_hi, xtol=5e-3, maxiter=40))
+                achievable = True
+                prev_p_req = p_req
+            else:
+                p_req = p_hi if f_hi < 0.0 else p_lo
+                achievable = False
 
         sp_sol = OperatingSetpoints(
             feed_pressure_bar=p_req,

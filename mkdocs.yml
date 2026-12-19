@@ -1,0 +1,91 @@
+site_name: HydroCore-RO
+site_description: Open-source industrial Brackish Water Reverse Osmosis process simulation, thermodynamic scaling, auto-calibration, and multi-variable optimization platform.
+site_author: Sagir Mansur Sifawa
+site_url: https://sagirsifawa.github.io/hydrocore-ro/
+repo_url: https://github.com/sagirsifawa/hydrocore-ro
+repo_name: sagirsifawa/hydrocore-ro
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 Sagir Mansur Sifawa &middot; MIT License
+exclude_docs: |
+  SCREENSHOT_CAPTURE_SHEET.md
+  requirements.txt
+
+theme:
+  name: material
+  custom_dir: docs/overrides
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.arithmatex:
+      generic: true
+  - tables
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/sagirsifawa/hydrocore-ro
+    - icon: fontawesome/brands/linkedin
+      link: https://www.linkedin.com/in/sagir-mansur-sifawa/
+    - icon: fontawesome/brands/orcid
+      link: https://orcid.org/0009-0001-8515-6092
+
+nav:
+  - Overview: index.md
+  - Getting Started:
+      - Day-1 5-Minute Quickstart: getting-started/quickstart.md
+      - Installation & Deployment: getting-started/installation.md
+  - User Guide:
+      - Plant Configuration & Skid Architecture: user-guide/configuration.md
+      - Six Application Workspaces: user-guide/workspaces.md
+  - Tutorials:
+      - 1. Sagir Borehole & VFD Savings: tutorials/sagir-vfd-savings.md
+      - 2. Multi-Stage Recycle & Antiscalant: tutorials/multistage-recycle.md
+      - 3. Auto-Calibration from CSV Logs: tutorials/auto-calibration-csv.md
+  - Scientific Reference:
+      - Governing Equations & Boundaries: reference/equations.md
+      - External Benchmarks & Validation: reference/benchmarks.md
+      - Headless Python Engine API: reference/python-api.md
+  - Governance & About: about/governance.md

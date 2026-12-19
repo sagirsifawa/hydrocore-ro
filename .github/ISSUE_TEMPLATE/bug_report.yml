@@ -1,0 +1,30 @@
+name: Bug Report
+description: Report a numerical, physical, UI, or telemetry defect in HydroCore-RO
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for helping keep HydroCore-RO reliable.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, and whether running locally or on Streamlit Community Cloud
+      placeholder: "Windows 11 / Python 3.11.9 / Local venv"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Exact inputs, preset/skid setup, or command to reproduce the issue
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs. Observed Behavior
+      description: Include any terminal tracebacks or conservation/scaling discrepancies
+    validations:
+      required: true

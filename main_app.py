@@ -6,6 +6,7 @@ Telemetry & Multi-Variable Optimization Platform.
 from __future__ import annotations
 
 import math
+from datetime import datetime, timezone
 from html import escape
 from typing import Any, Dict, Optional, Tuple
 
@@ -26,6 +27,7 @@ from engines.models import (
     PumpCurveSpec,
     StageSpec,
 )
+from engines.sweeps import APP_VERSION, PROJECT_METADATA
 from engines.presets import (
     MEMBRANE_LIBRARY,
     SAGIR_BASELINE_SETPOINTS,
@@ -49,15 +51,24 @@ WORKSPACES = [
     "Equations & Code Vault",
 ]
 
-APP_HELP_URL = "https://github.com/hydrocore-ro/hydrocore-ro#readme"
-APP_REPO_URL = "https://github.com/hydrocore-ro/hydrocore-ro"
-APP_BUG_URL = "https://github.com/hydrocore-ro/hydrocore-ro/issues"
+def _copyright_years() -> str:
+    yr = datetime.now(timezone.utc).year
+    return f"2026-{yr}" if yr > 2026 else "2026"
+
+
+APP_HELP_URL = PROJECT_METADATA["docs_url"]
+APP_REPO_URL = PROJECT_METADATA["repository"]
+APP_BUG_URL = f"{APP_REPO_URL}/issues"
+APP_DISCUSSIONS_URL = f"{APP_REPO_URL}/discussions"
 APP_ABOUT_MD = (
-    "**HydroCore-RO** — Open-source Industrial Brackish Water Reverse Osmosis Process Simulation, "
-    "Telemetry, and Multi-Variable Optimization Platform.\n\n"
-    "Strictly non-monetary open engineering software (zero licensing fees or commercial paywalls). "
-    "All thermodynamic scaling indices and CIP diagnostics are engineering screening indicators; "
-    "always confirm chemical limits and warranty compliance against membrane OEM manuals."
+    f"**HydroCore-RO v{APP_VERSION}** — Open-Source Industrial Brackish Water Reverse Osmosis "
+    f"Process Simulation, Telemetry & Multi-Variable Optimization Platform.\n\n"
+    f"- **Author:** {PROJECT_METADATA['author']} ([ORCID {PROJECT_METADATA['orcid']}]({PROJECT_METADATA['orcid_url']}))\n"
+    f"- **Origin:** {PROJECT_METADATA['affiliation']} (B.Eng. Chemical Engineering final-year research project)\n"
+    f"- **License:** {PROJECT_METADATA['license']} License (Copyright (c) {_copyright_years()} {PROJECT_METADATA['author']})\n"
+    f"- **Repository:** {APP_REPO_URL}\n\n"
+    "Strictly non-monetary open engineering software. Thermodynamic scaling indices and CIP diagnostics "
+    "are engineering screening indicators; always confirm chemical limits against membrane OEM manuals."
 )
 
 WIDGET_NUMERIC_BOUNDS: Dict[str, Tuple[float, float]] = {
@@ -519,6 +530,21 @@ def build_quickstart_html() -> str:
     """
     return clean_html_block(raw_qs)
 
+def build_footer_html() -> str:
+    """Build CommonMark-safe, understated engineering attribution footer."""
+    raw_footer = f"""
+    <div class="hc-footer">
+      <strong>HydroCore-RO v{escape(APP_VERSION)}</strong> &middot; {escape(PROJECT_METADATA['license'])} License (&copy; {_copyright_years()}) &middot;
+      Engineered by <strong>{escape(PROJECT_METADATA['author'])}</strong>
+      (<a href="{PROJECT_METADATA['orcid_url']}" target="_blank" rel="noopener noreferrer">ORCID {escape(PROJECT_METADATA['orcid'])}</a>) &middot;
+      {escape(PROJECT_METADATA['affiliation'])} &middot;
+      <a href="{APP_HELP_URL}" target="_blank" rel="noopener noreferrer">Docs &#8599;</a> &middot;
+      <a href="{APP_REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a> &middot;
+      <a href="{APP_DISCUSSIONS_URL}" target="_blank" rel="noopener noreferrer">Feedback &#8599;</a>
+    </div>
+    """
+    return clean_html_block(raw_footer)
+
 def main() -> None:
     st.set_page_config(
         page_title="HydroCore-RO | Industrial RO Process Simulator",
@@ -709,6 +735,8 @@ def main() -> None:
         render_telemetry_view(_apply_telemetry_values, _set_telemetry_mode)
     else:
         render_code_vault_view()
+
+    st.markdown(build_footer_html(), unsafe_allow_html=True)
 
 
 if __name__ == "__main__":
