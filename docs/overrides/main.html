@@ -3,7 +3,21 @@
 {% block extrahead %}
 {{ super() }}
 <meta name="author" content="Sagir Mansur Sifawa">
-<!-- Search Engine Verification Meta Tags (GSC / Bing) -->
+<meta name="google-site-verification" content="73VhMiz7jRuALGMQHfnI6_MiCWF9lCzaXedM2tVB1fE" />
+<meta name="msvalidate.01" content="AB8864927490E17BFE38B15A5478DC61" />
+<link rel="icon" type="image/png" sizes="48x48" href="{{ 'assets/favicon-48.png' | url }}">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ 'assets/favicon-192.png' | url }}">
+<link rel="apple-touch-icon" sizes="192x192" href="{{ 'assets/favicon-192.png' | url }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HydroCore-RO">
+<meta property="og:title" content="{% if page and page.title %}{{ page.title }} - {% endif %}HydroCore-RO">
+<meta property="og:description" content="Open-source industrial Brackish Water Reverse Osmosis process simulation, multi-mineral thermodynamic scaling, auto-calibration, and constrained multi-variable optimization platform.">
+<meta property="og:url" content="https://sagirsifawa.github.io/hydrocore-ro/">
+<meta property="og:image" content="https://sagirsifawa.github.io/hydrocore-ro/assets/og-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="HydroCore-RO — Industrial BWRO Simulation & Optimization">
+<meta name="twitter:description" content="Open-source Brackish Water RO transport, PHREEQC-calibrated scaling, auto-calibration, and LCOW optimization platform.">
+<meta name="twitter:image" content="https://sagirsifawa.github.io/hydrocore-ro/assets/og-preview.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -14,8 +28,14 @@
   "operatingSystem": "Cross-platform (Windows, Linux, macOS, Streamlit Community Cloud)",
   "programmingLanguage": "Python 3.11",
   "license": "https://opensource.org/licenses/MIT",
-  "url": "https://sagirsifawa.github.io/hydrocore-ro/",
+  "url": "https://hydrocore-ro.streamlit.app",
+  "installUrl": "https://pypi.org/project/hydrocore-ro/",
   "codeRepository": "https://github.com/sagirsifawa/hydrocore-ro",
+  "sameAs": [
+    "https://doi.org/10.5281/zenodo.25430261",
+    "https://sagirsifawa.github.io/hydrocore-ro/",
+    "https://github.com/sagirsifawa/hydrocore-ro"
+  ],
   "description": "Open-source industrial Brackish Water Reverse Osmosis process simulation, multi-mineral thermodynamic scaling, auto-calibration, and constrained multi-variable optimization platform.",
   "author": {
     "@type": "Person",
@@ -31,6 +51,19 @@
       "@type": "CollegeOrUniversity",
       "name": "Nile University of Nigeria, Abuja"
     }
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "HydroCore-RO Documentation",
+  "url": "https://sagirsifawa.github.io/hydrocore-ro/",
+  "publisher": {
+    "@type": "Person",
+    "name": "Sagir Mansur Sifawa",
+    "identifier": "https://orcid.org/0009-0001-8515-6092"
   }
 }
 </script>

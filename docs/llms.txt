@@ -7,6 +7,8 @@
 - Academic Origin: Department of Chemical Engineering, Nile University of Nigeria, Abuja
 - Repository: https://github.com/sagirsifawa/hydrocore-ro
 - Documentation Hub: https://sagirsifawa.github.io/hydrocore-ro/
+- Live Application: https://hydrocore-ro.streamlit.app
+- Zenodo DOI: https://doi.org/10.5281/zenodo.25430261
 
 ## Getting Started
 - [Overview](https://sagirsifawa.github.io/hydrocore-ro/): Problem scope, 30-second tour, and platform architecture.

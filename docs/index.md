@@ -4,7 +4,8 @@
 
 <div class="hc-cta-row" markdown="1">
 
-[Day-1 5-Minute Quickstart](getting-started/quickstart.md){ .md-button .md-button--primary }
+[Launch Live App](https://hydrocore-ro.streamlit.app){ .md-button .md-button--primary }
+[Day-1 5-Minute Quickstart](getting-started/quickstart.md){ .md-button }
 [GitHub Repository](https://github.com/sagirsifawa/hydrocore-ro){ .md-button }
 
 </div>
@@ -18,6 +19,11 @@ Plant operators and chemical engineering researchers often face two opposite ext
 1. **Instant Startup:** Boots directly into a calibrated industrial borehole baseline (**Sagir Enterprises, Sifawa, Sokoto** — 385 mg/L TDS, 16.5 bar, 4.29 m³/hr permeate, 98.59% rejection, 1.31 kWh/m³ SEC).
 2. **Rigorous Transport & Geochemistry:** Solves finite-volume Solution-Diffusion + Film Theory across **1–3 stages**, hybrid membranes, interstage boosters, and brine recycle loops—coupled with aqueous carbonate pH, sulfate ion pairing, $LSI$, Stiff & Davis (`S&DSI`), Gypsum, Silica, Barite, and Celestite indicators.
 3. **Actionable Decisions:** Simultaneously optimizes pressure, flow, and booster head under hard yield, salinity, pump-curve, and scaling constraints; quantifies VFD vs. valve-throttling savings and full `LCOW`; and infers Fouling (`FF`) and Salt Passage (`SPF`) from floor logs with 95% confidence bounds.
+
+<div class="hc-doc-figure" markdown="1">
+![](assets/01_dispatch_sagir_desktop.png)
+<div class="hc-doc-caption"><strong>Figure 1 — Executive Dispatch &amp; Live PFD:</strong> [1] Dismissible Day-1 Quick-Start strip, [2] Live dual-viewport SVG PFD (4.29 m³/hr, VFD ACTIVE), and [3] Exact &lt;0.01% mass &amp; salt conservation closure.</div>
+</div>
 
 ## Platform Architecture
 

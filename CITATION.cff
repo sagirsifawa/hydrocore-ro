@@ -4,6 +4,7 @@ message: "If you use HydroCore-RO in academic research, plant modeling, or publi
 type: software
 version: "1.0.0"
 date-released: "2026-12-18"
+doi: "10.5281/zenodo.25430261"
 license: MIT
 repository-code: "https://github.com/sagirsifawa/hydrocore-ro"
 url: "https://sagirsifawa.github.io/hydrocore-ro/"
@@ -25,4 +26,3 @@ abstract: >-
   HydroCore-RO is an open-source industrial brackish water reverse osmosis
   process simulation, multi-mineral scaling, auto-calibration, and constrained
   multi-variable optimization platform built in Python and Streamlit.
-# Note: Populate `doi:` below once the v1.0.0 GitHub release is archived on Zenodo.

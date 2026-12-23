@@ -12,7 +12,13 @@ Instead of guessing hidden membrane fouling (`FF`) or salt passage (`SPF`) coeff
 1. Switch to **Scaling, Calibration & CIP** and scroll to **Zero-Friction Plant Auto-Calibration**.
 2. Select **Uploaded Plant Historian CSV** as the **Calibration Data Source**.
 3. Click **Run Auto-Calibration Solver**.
-4. Inspect:
-   - **Identifiability Badge:** Multi-point logs spanning varying temperatures/pressures report `Identifiable` with finite **±σ and 95% confidence bounds** for `FF` and `SPF`.
-   - **Measured dP Bias:** Compares `P_feed - P_conc` against the model's predicted spacer $\Delta P$.
-5. Click **Sync Calibrated FF & SPF to Simulator** to lock the calibrated plant state into the live model.
+4. Review the full workspace diagnostics from top to bottom:
+
+    - **Multi-Mineral Equilibrium Table (`[1]`):** Displays `LSI`, `S&DSI`, Gypsum, Silica, Barite, and Celestite saturation levels.
+    - **ASTM D4516 Health & CIP Card (`[2]`):** Reports productivity loss, salt passage shift, normalized $\Delta P$ rise, and CIP triage actions.
+    - **Identifiability & 95% CI Bounds (`[3]`):** Multi-point logs spanning varying temperatures/pressures report `Identifiable` with finite **±σ and 95% confidence bounds** for `FF` and `SPF` plus measured $\Delta P$ bias.
+
+<div class="hc-doc-figure" markdown="1">
+![](../assets/05_scaling_autocal_ci.png)
+<div class="hc-doc-caption"><strong>Figure 7 — Multi-Mineral Scaling, ASTM CIP &amp; 95% CI Auto-Calibration:</strong> [1] PHREEQC-aligned multi-mineral equilibrium table (LSI, S&amp;DSI, Gypsum, Silica, Barite, Celestite), [2] ASTM D4516 health &amp; CIP triage card, and [3] Auto-Calibration identifiability badge &amp; 95% confidence bounds.</div>
+</div>

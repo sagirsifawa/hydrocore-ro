@@ -5,7 +5,7 @@ Thank you for helping improve **HydroCore-RO**! Contributions from chemical engi
 ## Local Development Setup
 
 ```bash
-git clone [https://github.com/sagirsifawa/hydrocore-ro.git](https://github.com/sagirsifawa/hydrocore-ro.git)
+git clone https://github.com/sagirsifawa/hydrocore-ro.git
 cd hydrocore-ro
 python -m venv venv
 # Windows: venv\Scripts\activate  |  Linux/macOS: source venv/bin/activate

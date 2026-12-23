@@ -42,6 +42,9 @@ PROJECT_METADATA: Dict[str, str] = {
     "license": "MIT",
     "repository": "https://github.com/sagirsifawa/hydrocore-ro",
     "docs_url": "https://sagirsifawa.github.io/hydrocore-ro/",
+    "live_app_url": "https://hydrocore-ro.streamlit.app",
+    "doi": "10.5281/zenodo.25430261",
+    "doi_url": "https://doi.org/10.5281/zenodo.25430261",
 }
 
 
@@ -54,6 +57,9 @@ def build_export_provenance() -> Dict[str, str]:
         "orcid": PROJECT_METADATA["orcid"],
         "license": PROJECT_METADATA["license"],
         "repository": PROJECT_METADATA["repository"],
+        "live_app_url": PROJECT_METADATA["live_app_url"],
+        "doi": PROJECT_METADATA["doi"],
+        "doi_url": PROJECT_METADATA["doi_url"],
         "exported_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
 

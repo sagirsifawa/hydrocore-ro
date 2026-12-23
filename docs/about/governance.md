@@ -6,6 +6,8 @@
 - **LinkedIn:** [linkedin.com/in/sagir-mansur-sifawa](https://www.linkedin.com/in/sagir-mansur-sifawa/)
 - **Contact:** `sagir.sifawamansur@gmail.com`
 - **Academic Origin:** Originated as a B.Eng. Chemical Engineering final-year research project in the **Department of Chemical Engineering, Nile University of Nigeria, Abuja**, anchored on industrial BWRO system analysis at Sagir Enterprises Limited (Sifawa, Sokoto State, Nigeria).
+- **Live App:** [hydrocore-ro.streamlit.app](https://hydrocore-ro.streamlit.app)
+- **Zenodo DOI:** [10.5281/zenodo.25430261](https://doi.org/10.5281/zenodo.25430261)
 - **License:** [MIT License](https://github.com/sagirsifawa/hydrocore-ro/blob/main/LICENSE)
 
 ## Citation
@@ -16,6 +18,7 @@
   title        = {HydroCore-RO: Process Simulation and Multi-Variable Optimization of an Industrial Brackish Water Reverse Osmosis System},
   year         = {2026},
   version      = {1.0.0},
+  doi          = {10.5281/zenodo.25430261},
   url          = {https://github.com/sagirsifawa/hydrocore-ro}
 }
 ```

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 from datetime import datetime, timezone
+from pathlib import Path
 from html import escape
 from typing import Any, Dict, Optional, Tuple
 
@@ -60,13 +61,19 @@ APP_HELP_URL = PROJECT_METADATA["docs_url"]
 APP_REPO_URL = PROJECT_METADATA["repository"]
 APP_BUG_URL = f"{APP_REPO_URL}/issues"
 APP_DISCUSSIONS_URL = f"{APP_REPO_URL}/discussions"
+APP_LIVE_URL = PROJECT_METADATA["live_app_url"]
+APP_DOI = PROJECT_METADATA["doi"]
+APP_DOI_URL = PROJECT_METADATA["doi_url"]
+_FAVICON_PATH = Path(__file__).resolve().parent / "docs" / "assets" / "favicon-48.png"
 APP_ABOUT_MD = (
     f"**HydroCore-RO v{APP_VERSION}** — Open-Source Industrial Brackish Water Reverse Osmosis "
     f"Process Simulation, Telemetry & Multi-Variable Optimization Platform.\n\n"
     f"- **Author:** {PROJECT_METADATA['author']} ([ORCID {PROJECT_METADATA['orcid']}]({PROJECT_METADATA['orcid_url']}))\n"
     f"- **Origin:** {PROJECT_METADATA['affiliation']} (B.Eng. Chemical Engineering final-year research project)\n"
     f"- **License:** {PROJECT_METADATA['license']} License (Copyright (c) {_copyright_years()} {PROJECT_METADATA['author']})\n"
-    f"- **Repository:** {APP_REPO_URL}\n\n"
+    f"- **Repository:** {APP_REPO_URL}\n"
+    f"- **Live App:** {APP_LIVE_URL}\n"
+    f"- **DOI:** [{APP_DOI}]({APP_DOI_URL})\n\n"
     "Strictly non-monetary open engineering software. Thermodynamic scaling indices and CIP diagnostics "
     "are engineering screening indicators; always confirm chemical limits against membrane OEM manuals."
 )
@@ -540,6 +547,7 @@ def build_footer_html() -> str:
       {escape(PROJECT_METADATA['affiliation'])} &middot;
       <a href="{APP_HELP_URL}" target="_blank" rel="noopener noreferrer">Docs &#8599;</a> &middot;
       <a href="{APP_REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a> &middot;
+      <a href="{APP_DOI_URL}" target="_blank" rel="noopener noreferrer">DOI {escape(APP_DOI)} &#8599;</a> &middot;
       <a href="{APP_DISCUSSIONS_URL}" target="_blank" rel="noopener noreferrer">Feedback &#8599;</a>
     </div>
     """
@@ -548,7 +556,7 @@ def build_footer_html() -> str:
 def main() -> None:
     st.set_page_config(
         page_title="HydroCore-RO | Industrial RO Process Simulator",
-        page_icon="💧",
+        page_icon=str(_FAVICON_PATH) if _FAVICON_PATH.exists() else "💧",
         layout="wide",
         initial_sidebar_state="expanded",
         menu_items={

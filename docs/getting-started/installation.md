@@ -10,7 +10,7 @@ HydroCore-RO runs identically on Windows, Linux, macOS, and **Streamlit Communit
 === "Windows (Command Prompt)"
 
     ```bat
-    git clone [https://github.com/sagirsifawa/hydrocore-ro.git](https://github.com/sagirsifawa/hydrocore-ro.git)
+    git clone https://github.com/sagirsifawa/hydrocore-ro.git
     cd hydrocore-ro
     python -m venv venv
     venv\Scripts\activate
@@ -23,7 +23,7 @@ HydroCore-RO runs identically on Windows, Linux, macOS, and **Streamlit Communit
 === "Linux / macOS"
 
     ```bash
-    git clone [https://github.com/sagirsifawa/hydrocore-ro.git](https://github.com/sagirsifawa/hydrocore-ro.git)
+    git clone https://github.com/sagirsifawa/hydrocore-ro.git
     cd hydrocore-ro
     python3.11 -m venv venv
     source venv/bin/activate

@@ -14,6 +14,10 @@
   --hc-slate-btn-hover-bg: rgba(14, 90, 138, 0.35);
   --hc-light-nav-hover-bg: rgba(14, 90, 138, 0.07);
   --hc-slate-nav-hover-bg: rgba(96, 165, 250, 0.10);
+  --hc-fig-border-light: #DCE3EC;
+  --hc-fig-border-slate: #334155;
+  --hc-fig-bg-light: #FFFFFF;
+  --hc-fig-bg-slate: #1E293B;
 }
 
 .arithmatex {
@@ -33,6 +37,8 @@
   --hc-primary-hover-border: var(--hc-brand-hover);
   --hc-link-hover: var(--hc-brand-deep);
   --hc-nav-hover-bg: var(--hc-light-nav-hover-bg);
+  --hc-fig-border: var(--hc-fig-border-light);
+  --hc-fig-bg: var(--hc-fig-bg-light);
 }
 
 [data-md-color-scheme="slate"] {
@@ -45,6 +51,9 @@
   --hc-primary-hover-border: var(--hc-slate-focus);
   --hc-link-hover: var(--hc-slate-bright);
   --hc-nav-hover-bg: var(--hc-slate-nav-hover-bg);
+  --hc-fig-border: var(--hc-fig-border-slate);
+  --hc-fig-bg: var(--hc-fig-bg-slate);
+
 }
 
 .md-typeset .md-button {
@@ -132,4 +141,36 @@
     width: 100%;
     text-align: center;
   }
+}
+
+.hc-doc-figure {
+  margin: 1.0rem 0 1.4rem 0;
+  padding: 10px;
+  border: 1px solid var(--hc-fig-border);
+  border-radius: 8px;
+  background-color: var(--hc-fig-bg);
+}
+
+.hc-doc-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+.hc-doc-figure--mobile {
+  max-width: 360px;
+  margin: 1.0rem auto 1.4rem auto;
+}
+
+.hc-doc-figure--mobile img {
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.hc-doc-caption {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--md-default-fg-color--light);
+  line-height: 1.4;
 }

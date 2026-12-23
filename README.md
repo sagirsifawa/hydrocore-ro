@@ -4,6 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-047857.svg)](LICENSE)
 [![CI](https://github.com/sagirsifawa/hydrocore-ro/actions/workflows/ci.yml/badge.svg)](https://github.com/sagirsifawa/hydrocore-ro/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-0F766E.svg)](https://sagirsifawa.github.io/hydrocore-ro/)
+[![Live App](https://img.shields.io/badge/Streamlit-Live%20App-0E5A8A.svg)](https://hydrocore-ro.streamlit.app)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25430261.svg)](https://doi.org/10.5281/zenodo.25430261)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0001--8515--6092-A6CE39.svg)](https://orcid.org/0009-0001-8515-6092)
 
 **HydroCore-RO** is an open-source industrial Brackish Water Reverse Osmosis (BWRO) process simulation, thermodynamic scaling, auto-calibration, and constrained multi-variable optimization platform built in Python and Streamlit.
@@ -19,7 +21,7 @@
 ## Quick Installation & Verification
 
 ```bash
-git clone [https://github.com/sagirsifawa/hydrocore-ro.git](https://github.com/sagirsifawa/hydrocore-ro.git)
+git clone https://github.com/sagirsifawa/hydrocore-ro.git
 cd hydrocore-ro
 python -m venv venv
 # Windows: venv\Scripts\activate  |  Linux/macOS: source venv/bin/activate
@@ -42,6 +44,7 @@ python -m streamlit run main_app.py
 ```
 
 Full user guides, tutorials, governing equations, and API reference are hosted at **[sagirsifawa.github.io/hydrocore-ro](https://sagirsifawa.github.io/hydrocore-ro/)**.
+Try the live hosted simulator immediately without local setup at **[hydrocore-ro.streamlit.app](https://hydrocore-ro.streamlit.app)**.
 
 ## External Reference Benchmarks
 HydroCore-RO is continuously benchmarked against four independent external reference points in [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py):
@@ -64,6 +67,7 @@ Please cite HydroCore-RO using [`CITATION.cff`](CITATION.cff) or:
   title        = {HydroCore-RO: Process Simulation and Multi-Variable Optimization of an Industrial Brackish Water Reverse Osmosis System},
   year         = {2026},
   version      = {1.0.0},
-  url          = {[https://github.com/sagirsifawa/hydrocore-ro](https://github.com/sagirsifawa/hydrocore-ro)}
+  doi          = {10.5281/zenodo.25430261},
+  url          = {https://github.com/sagirsifawa/hydrocore-ro}
 }
 ```
